@@ -5,6 +5,7 @@ import { useState } from "react";
 import { libraryQuery, versionFor } from "@/lib/project-data";
 import { DesignCard } from "@/components/awanc/design-card";
 import { DesignViewer } from "@/components/awanc/design-viewer";
+import { CardSkeleton } from "@/components/awanc/skeletons";
 
 export const Route = createFileRoute("/_authenticated/library")({
   validateSearch: z.object({ tab: z.enum(["saved", "favorites"]).default("saved") }),
@@ -23,7 +24,7 @@ export const Route = createFileRoute("/_authenticated/library")({
 
 function Library() {
   const { tab } = Route.useSearch();
-  const { data } = useQuery(libraryQuery);
+  const { data, isPending } = useQuery(libraryQuery);
   const [open, setOpen] = useState<string | null>(null);
   const list = (data?.designs ?? []).filter((d) => (tab === "saved" ? d.saved : d.favorite));
   const openDesign = list.find((d) => d.id === open);
@@ -35,7 +36,9 @@ function Library() {
           <Link key={t} to="/library" search={{ tab: t }} className={`rounded-full px-4 py-1.5 capitalize transition-colors ${tab === t ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>{t}</Link>
         ))}
       </div>
-      {list.length === 0 ? (
+      {isPending ? (
+        <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <CardSkeleton key={i} d={i * 110} kind={i === 1 ? "dashboard" : "site"} />)}</div>
+      ) : list.length === 0 ? (
         <p className="mt-16 text-sm text-muted-foreground">Nothing here yet. Use Save or the star on any design.</p>
       ) : (
         <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

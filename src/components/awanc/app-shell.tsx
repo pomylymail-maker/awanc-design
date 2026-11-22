@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { projectsQuery, type Project } from "@/lib/project-data";
 import { AwancMark, AwancWordmark } from "./logo";
+import { Bone, SidebarListSkeleton } from "./skeletons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -27,7 +28,7 @@ function SidebarBody({ onNavigate, onCollapse }: { onNavigate?: () => void; onCo
   const qc = useQueryClient();
   const navigate = useNavigate();
   const params = useParams({ strict: false }) as { projectId?: string };
-  const { data: projects = [] } = useQuery(projectsQuery);
+  const { data: projects = [], isPending: loadingProjects } = useQuery(projectsQuery);
   const { data: profile } = useProfile();
   const [q, setQ] = useState("");
   const [renaming, setRenaming] = useState<Project | null>(null);
@@ -63,7 +64,7 @@ function SidebarBody({ onNavigate, onCollapse }: { onNavigate?: () => void; onCo
     navigate({ to: "/auth", replace: true });
   }
 
-  const nav = "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground";
+  const nav = "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-muted-foreground transition-colors duration-300 ease-fluid hover:bg-sidebar-accent hover:text-foreground";
   return (
     <div className="flex h-full flex-col bg-sidebar">
       <div className="flex items-center justify-between px-4 pb-3 pt-4">
@@ -83,7 +84,8 @@ function SidebarBody({ onNavigate, onCollapse }: { onNavigate?: () => void; onCo
       </div>
       <p className="px-5 pb-1 pt-5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground/70">Recent</p>
       <nav className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-3">
-        {list.length === 0 && <p className="px-2.5 py-2 text-xs text-muted-foreground">{q ? "No matches" : "No projects yet"}</p>}
+        {loadingProjects && <SidebarListSkeleton />}
+        {!loadingProjects && list.length === 0 && <p className="px-2.5 py-2 text-xs text-muted-foreground">{q ? "No matches" : "No projects yet"}</p>}
         {list.map((p) => (
           <div key={p.id} className={`group flex items-center rounded-lg transition-colors hover:bg-sidebar-accent ${params.projectId === p.id ? "bg-sidebar-accent text-foreground" : "text-muted-foreground"}`}>
             <Link to="/p/$projectId" params={{ projectId: p.id }} onClick={onNavigate} className="min-w-0 flex-1 truncate px-2.5 py-2 text-sm">{p.title}</Link>
@@ -101,8 +103,8 @@ function SidebarBody({ onNavigate, onCollapse }: { onNavigate?: () => void; onCo
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button className="flex w-full items-center gap-2.5 rounded-lg p-2 text-left hover:bg-sidebar-accent">
-              {profile?.avatar ? <img src={profile.avatar} alt="" className="size-8 rounded-full" /> : <span className="grid size-8 place-items-center rounded-full bg-secondary text-xs font-medium uppercase">{profile?.name?.[0] ?? "·"}</span>}
-              <span className="min-w-0 flex-1"><span className="block truncate text-sm">{profile?.name}</span><span className="block truncate text-xs text-muted-foreground">{profile?.email}</span></span>
+              {!profile ? <Bone className="size-8 rounded-full" /> : profile.avatar ? <img src={profile.avatar} alt="" className="size-8 rounded-full" /> : <span className="grid size-8 place-items-center rounded-full bg-secondary text-xs font-medium uppercase">{profile.name?.[0] ?? "·"}</span>}
+              {!profile ? <span className="flex-1 space-y-1.5"><Bone className="h-2.5 w-1/2" /><Bone className="h-2 w-3/4" /></span> : <span className="min-w-0 flex-1"><span className="block truncate text-sm">{profile.name}</span><span className="block truncate text-xs text-muted-foreground">{profile.email}</span></span>}
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-56">

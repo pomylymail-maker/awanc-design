@@ -1,5 +1,6 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
+import { ShellSkeleton } from "@/components/awanc/skeletons";
 
 export const Route = createFileRoute("/")({
   ssr: false,
@@ -13,6 +14,8 @@ export const Route = createFileRoute("/")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
+  pendingComponent: ShellSkeleton,
+  pendingMs: 0,
   beforeLoad: async () => {
     const { data } = await supabase.auth.getUser();
     throw redirect({ to: data.user ? "/studio" : "/auth" });

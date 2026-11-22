@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { PreviewFrame } from "./preview-frame";
+import { InterfaceSkeleton, skeletonKind } from "./skeletons";
 import { DEVICE_SIZES, STAGES, outputType } from "@/lib/output-types";
 import type { Design, Version } from "@/lib/project-data";
 import { createVariation, deleteDesign, patchDesign, regenerateDesign, retryDesign } from "@/lib/actions";
@@ -18,6 +19,8 @@ export function DesignCard({ design, version, stage, onOpen, large }: {
   const interrupted = !busy && (design.status === "generating" || design.status === "queued");
   const failed = !busy && (design.status === "failed" || interrupted);
   const ready = !!version;
+  const kind = skeletonKind(design.output_type, ot.device);
+  const steps = STAGES.filter((s) => s !== "Ready");
   const run = (fn: () => Promise<unknown>) => fn().catch((e) => toast.error(e?.message ?? "Something went wrong"));
 
   return (
@@ -55,25 +58,31 @@ export function DesignCard({ design, version, stage, onOpen, large }: {
           <div className={`absolute inset-0 ${ot.device === "mobile" ? "flex justify-center p-5" : ""}`}>
             {ot.device === "mobile" ? (
               <div className="h-full overflow-hidden rounded-[22px] border-[5px] border-primary bg-card shadow-soft" style={{ aspectRatio: `${size.w}/${size.h}` }}>
-                <PreviewFrame code={version.code} width={size.w} height={size.h} />
+                <PreviewFrame code={version.code} width={size.w} height={size.h} placeholder={<InterfaceSkeleton kind={kind} />} />
               </div>
             ) : (
-              <PreviewFrame code={version.code} width={size.w} height={size.h} />
+              <PreviewFrame code={version.code} width={size.w} height={size.h} placeholder={<InterfaceSkeleton kind={kind} />} />
             )}
           </div>
         )}
         {busy && (
-          <div className={`absolute inset-0 flex flex-col justify-end p-5 ${ready ? "bg-background/80 backdrop-blur-[2px]" : ""}`}>
-            {!ready && (
-              <div className="absolute inset-5 grid grid-rows-[auto_1fr_auto] gap-3 opacity-70">
-                <div className="h-6 w-2/5 rounded-md skeleton-sheen" />
-                <div className="grid grid-cols-3 gap-3"><div className="col-span-2 rounded-lg skeleton-sheen" /><div className="rounded-lg skeleton-sheen" /></div>
-                <div className="h-4 w-3/5 rounded-md skeleton-sheen" />
-              </div>
-            )}
-            <div className="relative flex items-center gap-2 self-start rounded-full border bg-card px-3 py-1.5 text-xs shadow-soft">
-              <span className="size-1.5 rounded-full bg-brand animate-breathe" />
-              {stage === -1 ? "Queued" : STAGES[stage ?? 0]}
+          <div className={`absolute inset-0 ${ready ? "bg-background/85 backdrop-blur-[3px]" : ""} animate-rise`}>
+            <div className={`absolute inset-0 ${ot.device === "mobile" ? "flex justify-center p-5" : ""}`}>
+              {ot.device === "mobile" ? (
+                <div className="h-full overflow-hidden rounded-[22px] border-[5px] border-border bg-card" style={{ aspectRatio: `${size.w}/${size.h}` }}>
+                  <InterfaceSkeleton kind={kind} stage={stage} />
+                </div>
+              ) : (
+                <InterfaceSkeleton kind={kind} stage={stage} />
+              )}
+            </div>
+            <div className="absolute bottom-4 left-4 flex items-center gap-2.5 rounded-full border bg-card/95 py-1.5 pl-3 pr-3.5 text-xs shadow-soft backdrop-blur-sm">
+              <span className="flex gap-1" aria-hidden>
+                {steps.map((_, i) => (
+                  <span key={i} className={`h-1 rounded-full transition-[width,background-color] duration-700 ease-fluid ${(stage ?? -1) > i ? "w-3 bg-foreground/70" : (stage ?? -1) === i ? "w-5 skeleton" : "w-1.5 bg-border"}`} />
+                ))}
+              </span>
+              <span key={stage} className="animate-word">{stage === -1 ? "Queued" : STAGES[stage ?? 0]}</span>
             </div>
           </div>
         )}

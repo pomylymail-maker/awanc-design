@@ -11,6 +11,7 @@ import { Composer } from "./composer";
 import { DesignCard } from "./design-card";
 import { DesignViewer } from "./design-viewer";
 import { FluidField, FluidWords, trackPointer } from "./fluid-field";
+import { WorkspaceSkeleton } from "./skeletons";
 
 const SUGGESTIONS = [
   "Design a premium fashion storefront.",
@@ -30,7 +31,7 @@ export function Workspace({ projectId }: { projectId: string | null }) {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const stages = useRunnerStages();
-  const { data } = useQuery({ ...projectQuery(projectId ?? "none"), enabled: !!projectId });
+  const { data, isPending } = useQuery({ ...projectQuery(projectId ?? "none"), enabled: !!projectId });
   const [seed, setSeed] = useState("");
   const [busy, setBusy] = useState(false);
   const [settings, setSettings] = useState<GenSettings>(DEFAULT_SETTINGS);
@@ -104,7 +105,9 @@ export function Workspace({ projectId }: { projectId: string | null }) {
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
       <div className="flex-1 overflow-y-auto">
-        {empty ? (
+        {projectId && isPending ? (
+          <WorkspaceSkeleton />
+        ) : empty ? (
           <div className="relative flex min-h-full items-center justify-center overflow-hidden">
             <div className="absolute inset-0 [mask-image:radial-gradient(ellipse_75%_65%_at_50%_42%,black_30%,transparent_80%)]"><FluidField /></div>
             <div className="grain absolute inset-0" />

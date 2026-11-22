@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { buildPreviewHtml } from "@/lib/preview-html";
 
 /** Renders generated code in an isolated sandbox (no same-origin access), scaled to fit its container. */
-export function PreviewFrame({ code, width, height, interactive = false, fit = "width" }: {
-  code: string; width: number; height: number; interactive?: boolean; fit?: "width" | "contain";
+export function PreviewFrame({ code, width, height, interactive = false, fit = "width", placeholder }: {
+  code: string; width: number; height: number; interactive?: boolean; fit?: "width" | "contain"; placeholder?: ReactNode;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0);
@@ -26,7 +26,7 @@ export function PreviewFrame({ code, width, height, interactive = false, fit = "
 
   return (
     <div ref={box} className="relative h-full w-full overflow-hidden">
-      {!loaded && <div className="absolute inset-0 skeleton-sheen" />}
+      <div className={`absolute inset-0 transition-opacity duration-700 ease-fluid ${loaded ? "pointer-events-none opacity-0" : "opacity-100"}`}>{placeholder ?? <div className="absolute inset-0 skeleton" />}</div>
       {scale > 0 && (
         <iframe
           title="Design preview"

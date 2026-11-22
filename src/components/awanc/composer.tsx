@@ -23,7 +23,7 @@ function Seg<T extends string>({ value, options, onChange }: { value: T; options
   return (
     <div className="flex flex-wrap gap-1">
       {options.map((o) => (
-        <button key={o} onClick={() => onChange(o)} className={`rounded-full border px-2.5 py-1 text-xs capitalize transition-colors ${value === o ? "border-primary bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:text-foreground"}`}>{o}</button>
+        <button key={o} onClick={() => onChange(o)} className={`rounded-full border px-2.5 py-1 text-xs capitalize transition-[background-color,color,border-color] duration-300 ease-fluid ${value === o ? "border-primary bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:text-foreground"}`}>{o}</button>
       ))}
     </div>
   );
@@ -100,7 +100,7 @@ export function Composer({ onSubmit, busy, seed, hasDesigns, settings, setSettin
           {QUICK.map((id) => {
             const on = types.includes(id);
             return (
-              <button key={id} onClick={() => toggle(id)} className={`shrink-0 rounded-full border px-3 py-1.5 text-xs transition-colors ${on ? "border-transparent bg-primary text-primary-foreground" : "text-muted-foreground hover:border-ring/50 hover:text-foreground"}`}>
+              <button key={id} onClick={() => toggle(id)} className={`shrink-0 rounded-full border px-3 py-1.5 text-xs transition-[background-color,color,border-color,box-shadow] duration-500 ease-fluid ${on ? "btn-ink border-transparent text-primary-foreground" : "text-muted-foreground hover:border-ring/50 hover:text-foreground"}`}>
                 {OUTPUT_TYPES.find((o) => o.id === id)!.label}
               </button>
             );
