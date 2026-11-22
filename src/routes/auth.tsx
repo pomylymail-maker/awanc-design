@@ -37,7 +37,7 @@ function AuthPage() {
   const [sent, setSent] = useState(false);
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => data.user && navigate({ to: "/studio", replace: true }));
+    supabase.auth.getSession().then(({ data }) => data.session && navigate({ to: "/studio", replace: true }));
     const { data } = supabase.auth.onAuthStateChange((_e, s) => s && navigate({ to: "/studio", replace: true }));
     return () => data.subscription.unsubscribe();
   }, [navigate]);

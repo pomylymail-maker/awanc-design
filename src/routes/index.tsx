@@ -17,7 +17,7 @@ export const Route = createFileRoute("/")({
   pendingComponent: ShellSkeleton,
   pendingMs: 0,
   beforeLoad: async () => {
-    const { data } = await supabase.auth.getUser();
-    throw redirect({ to: data.user ? "/studio" : "/auth" });
+    const { data } = await supabase.auth.getSession();
+    throw redirect({ to: data.session ? "/studio" : "/auth" });
   },
 });

@@ -6,9 +6,10 @@ import { ShellSkeleton } from "@/components/awanc/skeletons";
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
   beforeLoad: async () => {
-    const { data } = await supabase.auth.getUser();
-    if (!data.user) throw redirect({ to: "/auth" });
-    return { user: data.user };
+    // Local session read (no network round trip); the database still enforces access on every query.
+    const { data } = await supabase.auth.getSession();
+    if (!data.session) throw redirect({ to: "/auth" });
+    return { user: data.session.user };
   },
   pendingComponent: ShellSkeleton,
   pendingMs: 0,

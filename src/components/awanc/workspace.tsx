@@ -11,7 +11,7 @@ import { Composer } from "./composer";
 import { DesignCard } from "./design-card";
 import { DesignViewer } from "./design-viewer";
 import { FluidField, FluidWords, trackPointer } from "./fluid-field";
-import { WorkspaceSkeleton } from "./skeletons";
+import { CardSkeleton, WorkspaceSkeleton, skeletonKind } from "./skeletons";
 
 const SUGGESTIONS = [
   "Design a premium fashion storefront.",
@@ -34,6 +34,8 @@ export function Workspace({ projectId }: { projectId: string | null }) {
   const { data, isPending } = useQuery({ ...projectQuery(projectId ?? "none"), enabled: !!projectId });
   const [seed, setSeed] = useState("");
   const [busy, setBusy] = useState(false);
+  // Shown instantly on send, before the database and AI have answered.
+  const [pending, setPending] = useState<{ prompt: string; types: OutputTypeId[]; references: string[]; refine: boolean } | null>(null);
   const [settings, setSettings] = useState<GenSettings>(DEFAULT_SETTINGS);
   const [open, setOpen] = useState<string | null>(null);
   const end = useRef<HTMLDivElement>(null);
@@ -41,9 +43,9 @@ export function Workspace({ projectId }: { projectId: string | null }) {
   const messages = data?.messages ?? [];
   const designs = data?.designs ?? [];
   const versions = data?.versions ?? [];
-  const empty = !projectId || (data && messages.length === 0);
+  const empty = (!projectId || (data && messages.length === 0)) && !pending;
 
-  useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [messages.length, designs.length]);
+  useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [messages.length, designs.length, pending]);
 
   const byMessage = useMemo(() => {
     const m = new Map<string, Design[]>();
@@ -53,49 +55,68 @@ export function Workspace({ projectId }: { projectId: string | null }) {
 
   async function submit({ prompt, types, references }: { prompt: string; types: OutputTypeId[]; references: string[] }) {
     setBusy(true);
+    setPending({ prompt, types, references, refine: designs.length > 0 });
     try {
-      let pid = projectId;
-      if (!pid) {
-        const { data: p, error } = await supabase.from("projects").insert({ title: prompt.slice(0, 60) }).select().single();
-        if (error) throw error;
-        pid = p.id;
-      }
       const history = messages.filter((m) => m.role === "user").map((m) => m.content).slice(-6);
       const s = settings as unknown as Record<string, string>;
 
       // Follow-up: route to existing designs when they exist.
-      if (designs.length) {
+      if (projectId && designs.length) {
+        const pid = projectId;
         const list = designs.filter((d) => d.current_version > 0).map((d, i) => ({ index: i + 1, title: d.title, type: outputType(d.output_type).label, d }));
         const r = list.length ? await routeRefinement({ data: { prompt, designs: list.map(({ d: _d, ...x }) => x) } }) : { ok: true, indices: [] as number[] };
         const targets = list.filter((x) => r.indices.includes(x.index)).map((x) => x.d);
         if (targets.length) {
-          await supabase.from("messages").insert([
-            { project_id: pid, role: "user", content: prompt, settings: s, attachments: references },
-            { project_id: pid, role: "assistant", created_at: new Date(Date.now() + 5).toISOString(), content: `Refining ${targets.map((t) => t.title).join(", ")}. Other designs stay as they are.` },
+          const [mRes, dRes] = await Promise.all([
+            supabase.from("messages").insert([
+              { project_id: pid, role: "user", content: prompt, settings: s, attachments: references },
+              { project_id: pid, role: "assistant", created_at: new Date(Date.now() + 5).toISOString(), content: `Refining ${targets.map((t) => t.title).join(", ")}. Other designs stay as they are.` },
+            ]),
+            supabase.from("designs").update({ status: "queued", error: null }).in("id", targets.map((t) => t.id)),
           ]);
-          await supabase.from("designs").update({ status: "queued", error: null }).in("id", targets.map((t) => t.id));
+          if (mRes.error) throw mRes.error;
+          if (dRes.error) throw dRes.error;
+          enqueue(targets.map((t) => ({ designId: t.id, projectId: pid, prompt, mode: "refine" as const, baseVersion: t.current_version, settings: s, references, history })));
           await qc.invalidateQueries({ queryKey: ["project", pid] });
-          enqueue(targets.map((t) => ({ designId: t.id, projectId: pid!, prompt, mode: "refine" as const, baseVersion: t.current_version, settings: s, references, history })));
           return true;
         }
       }
 
       if (!types.length) { toast.error("Pick at least one output type for new designs"); return false; }
-      const { data: msg, error: mErr } = await supabase.from("messages").insert({ project_id: pid, role: "user", content: prompt, output_types: types, settings: s, attachments: references }).select().single();
+
+      // IDs are made here so the rows can be written back-to-back without waiting on each reply.
+      const isNew = !projectId;
+      let created: unknown = null;
+      const pid = projectId ?? crypto.randomUUID();
+      const msgId = crypto.randomUUID();
+      if (isNew) {
+        const { data: p, error } = await supabase.from("projects").insert({ id: pid, title: prompt.slice(0, 60) }).select().single();
+        if (error) throw error;
+        created = p;
+      }
+      const { data: msg, error: mErr } = await supabase.from("messages").insert({ id: msgId, project_id: pid, role: "user", content: prompt, output_types: types, settings: s, attachments: references }).select().single();
       if (mErr) throw mErr;
-      const { data: rows, error: dErr } = await supabase.from("designs").insert(types.map((t, i) => ({ project_id: pid!, message_id: msg.id, output_type: t, title: outputType(t).label, status: "queued", position: i }))).select();
+      const [{ data: rows, error: dErr }] = await Promise.all([
+        supabase.from("designs").insert(types.map((t, i) => ({ project_id: pid, message_id: msgId, output_type: t, title: outputType(t).label, status: "queued", position: i }))).select(),
+        isNew ? Promise.resolve() : supabase.from("projects").update({ updated_at: new Date().toISOString() }).eq("id", pid).then(() => undefined),
+      ]);
       if (dErr) throw dErr;
-      await supabase.from("projects").update({ updated_at: new Date().toISOString() }).eq("id", pid);
       const ordered = [...rows].sort((a, b) => a.position - b.position);
-      enqueue(ordered.map((d) => ({ designId: d.id, projectId: pid!, prompt, mode: "new" as const, baseVersion: null, settings: s, references, history })));
-      await qc.invalidateQueries({ queryKey: ["projects"] });
-      if (!projectId) await navigate({ to: "/p/$projectId", params: { projectId: pid } });
-      else await qc.invalidateQueries({ queryKey: ["project", pid] });
+      enqueue(ordered.map((d) => ({ designId: d.id, projectId: pid, prompt, mode: "new" as const, baseVersion: null, settings: s, references, history })));
+      void qc.invalidateQueries({ queryKey: ["projects"] });
+      if (isNew) {
+        // Hand the new page everything it needs so it opens instantly instead of loading.
+        qc.setQueryData(["project", pid], { project: created, messages: [msg], designs: ordered, versions: [] });
+        await navigate({ to: "/p/$projectId", params: { projectId: pid } });
+      } else {
+        await qc.invalidateQueries({ queryKey: ["project", pid] });
+      }
       return true;
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Couldn't start the generation");
       return false;
     } finally {
+      setPending(null);
       setBusy(false);
     }
   }
@@ -120,7 +141,7 @@ export function Workspace({ projectId }: { projectId: string | null }) {
             <p className="relative mt-5 animate-rise text-muted-foreground [animation-delay:500ms]">From a single idea to an extraordinary interface.</p>
             <div className="relative mt-10 grid w-full gap-2 sm:grid-cols-2">
               {SUGGESTIONS.map((s, i) => (
-                <button key={s} onPointerMove={trackPointer} onClick={() => setSeed(s + " ")} style={{ animationDelay: `${600 + i * 70}ms` }} className="ink-hover animate-rise rounded-xl border bg-card/70 px-4 py-3.5 text-left text-sm text-muted-foreground backdrop-blur-md transition-[transform,color,box-shadow,border-color] duration-500 ease-fluid hover:-translate-y-0.5 hover:border-foreground/15 hover:text-foreground hover:shadow-soft">{s}</button>
+                <button key={s} onPointerMove={trackPointer} onClick={() => setSeed(s + " ")} style={{ animationDelay: `${600 + i * 70}ms` }} className="ink-hover animate-rise rounded-xl border bg-card/70 px-4 py-3.5 text-left text-sm text-muted-foreground backdrop-blur-md transition-[transform,color,box-shadow,border-color] duration-200 ease-fluid hover:-translate-y-0.5 hover:border-foreground/15 hover:text-foreground hover:shadow-soft">{s}</button>
               ))}
             </div>
           </div>
@@ -146,6 +167,23 @@ export function Workspace({ projectId }: { projectId: string | null }) {
                 </section>
               );
             })}
+            {pending && !messages.some((m) => m.role === "user" && m.content === pending.prompt && Date.now() - Date.parse(m.created_at) < 120_000) && (
+              <section className="space-y-5">
+                <div className="flex justify-end">
+                  <div className="max-w-xl animate-rise rounded-2xl rounded-br-md bg-primary px-4 py-3 text-sm leading-relaxed text-primary-foreground">
+                    {pending.prompt}
+                    {pending.references.length > 0 && <div className="mt-2 flex gap-1.5">{pending.references.map((a, i) => <img key={i} src={a} alt="Reference" className="size-10 rounded-md object-cover" />)}</div>}
+                  </div>
+                </div>
+                {pending.refine ? (
+                  <p className="flex animate-rise items-center gap-2 text-sm text-muted-foreground"><span className="size-1.5 rounded-full bg-foreground/60 animate-breathe" />Reading your request…</p>
+                ) : (
+                  <div className={`mx-auto grid gap-5 ${gridFor(pending.types.length)}`}>
+                    {pending.types.map((t, i) => <CardSkeleton key={t} d={i * 80} kind={skeletonKind(t, outputType(t).device)} />)}
+                  </div>
+                )}
+              </section>
+            )}
             <div ref={end} />
           </div>
         )}

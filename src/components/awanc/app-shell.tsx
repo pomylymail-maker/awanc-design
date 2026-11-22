@@ -16,10 +16,12 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 function useProfile() {
   return useQuery({
     queryKey: ["profile"],
+    staleTime: 5 * 60_000,
     queryFn: async () => {
-      const { data: u } = await supabase.auth.getUser();
-      const { data } = await supabase.from("profiles").select("*").eq("id", u.user!.id).maybeSingle();
-      return { id: u.user!.id, email: u.user!.email ?? "", name: data?.display_name ?? u.user!.email?.split("@")[0] ?? "You", avatar: data?.avatar_url ?? null };
+      const { data: s } = await supabase.auth.getSession();
+      const user = s.session!.user;
+      const { data } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle();
+      return { id: user.id, email: user.email ?? "", name: data?.display_name ?? user.email?.split("@")[0] ?? "You", avatar: data?.avatar_url ?? null };
     },
   });
 }

@@ -48,7 +48,12 @@ export function FluidField({ className = "" }: { className?: string }) {
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     const uR = gl.getUniformLocation(prog, "r"), uT = gl.getUniformLocation(prog, "t"), uM = gl.getUniformLocation(prog, "m");
     const mouse = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5 };
-    const scale = 0.5;
+    // Rendered at reduced resolution and ~30fps: it is a soft background, so this is invisible but far lighter on phones.
+    const scale = window.innerWidth < 768 ? 0.33 : 0.5;
+    let visible = true;
+    const io = new IntersectionObserver(([e]) => { visible = !!e?.isIntersecting; });
+    io.observe(c);
+    let last = 0;
     const resize = () => {
       c.width = Math.max(1, c.clientWidth * scale);
       c.height = Math.max(1, c.clientHeight * scale);
@@ -66,8 +71,10 @@ export function FluidField({ className = "" }: { className?: string }) {
     let raf = 0;
     const start = performance.now();
     const frame = (now: number) => {
-      mouse.x += (mouse.tx - mouse.x) * 0.04;
-      mouse.y += (mouse.ty - mouse.y) * 0.04;
+      if (!reduce && (now - last < 33 || !visible)) { if (!document.hidden) raf = requestAnimationFrame(frame); return; }
+      last = now;
+      mouse.x += (mouse.tx - mouse.x) * 0.08;
+      mouse.y += (mouse.ty - mouse.y) * 0.08;
       gl.uniform2f(uR, c.width, c.height);
       gl.uniform1f(uT, reduce ? 20 : (now - start) / 1000 + 20);
       gl.uniform2f(uM, mouse.x, mouse.y);
@@ -81,6 +88,7 @@ export function FluidField({ className = "" }: { className?: string }) {
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
+      io.disconnect();
       window.removeEventListener("pointermove", move);
       document.removeEventListener("visibilitychange", vis);
     };
