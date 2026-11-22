@@ -51,7 +51,7 @@ export function DesignViewer({ design, versions, onClose }: { design: Design; ve
           <Button size="sm" variant="ghost" onClick={() => run(() => regenerateDesign(design, qc), "Regenerating a new direction")}><RotateCw className="size-3.5" /><span className="hidden md:inline">Regenerate</span></Button>
           <Button size="sm" variant="ghost" onClick={() => run(() => createVariation(design, qc), "Variation queued")}><Shuffle className="size-3.5" /><span className="hidden md:inline">Variation</span></Button>
           <Button size="sm" variant="ghost" onClick={() => run(() => downloadZip(version.code, design.title))}><Download className="size-3.5" /><span className="hidden md:inline">Export</span></Button>
-          <Button size="sm" variant={design.saved ? "secondary" : "default"} onClick={() => run(() => patchDesign(design, { saved: !design.saved }, qc), design.saved ? "Removed from saved" : "Saved")}>
+          <Button size="sm" variant={design.saved ? "secondary" : "brand"} onClick={() => run(() => patchDesign(design, { saved: !design.saved }, qc), design.saved ? "Removed from saved" : "Saved")}>
             <Bookmark className={`size-3.5 ${design.saved ? "fill-current" : ""}`} />{design.saved ? "Saved" : "Save"}
           </Button>
         </div>
@@ -72,7 +72,7 @@ export function DesignViewer({ design, versions, onClose }: { design: Design; ve
       <footer className="flex justify-center border-t bg-background py-3">
         <div className="flex rounded-full border bg-card p-1 shadow-soft">
           {(["preview", "code"] as const).map((m) => (
-            <button key={m} onClick={() => setMode(m)} className={`rounded-full px-6 py-2 text-sm font-medium capitalize transition-colors ${mode === m ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>{m}</button>
+            <button key={m} onClick={() => setMode(m)} className={`rounded-full px-6 py-2 text-sm font-medium capitalize transition-colors ${mode === m ? "bg-ink text-primary-foreground shadow-brand" : "text-muted-foreground hover:text-foreground"}`}>{m}</button>
           ))}
         </div>
       </footer>

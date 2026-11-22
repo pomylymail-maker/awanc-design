@@ -57,10 +57,11 @@ function AuthPage() {
   }
 
   return (
-    <main className="grid min-h-screen place-items-center bg-background px-6">
-      <div className="w-full max-w-sm animate-rise">
+    <main className="relative grid min-h-screen place-items-center overflow-hidden bg-background px-6">
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-aura blur-3xl" />
+      <div className="relative w-full max-w-sm animate-rise">
         <AwancWordmark />
-        <h1 className="mt-10 text-3xl font-medium tracking-tight">Exceptional design.<br />Just ask.</h1>
+        <h1 className="mt-10 text-3xl font-medium tracking-tight">Exceptional <span className="font-display text-[1.12em] font-normal italic text-brand pr-1">design</span>.<br />Just ask.</h1>
         <p className="mt-3 text-sm text-muted-foreground">{mode === "in" ? "Sign in to your studio." : "Create your studio account."}</p>
         {sent ? (
           <p className="mt-8 rounded-xl border bg-card p-4 text-sm">Check your inbox to confirm <b>{email}</b>, then come back to sign in.</p>
@@ -74,7 +75,7 @@ function AuthPage() {
             <form onSubmit={submit} className="grid gap-3">
               <Input className="h-11" type="email" required placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
               <Input className="h-11" type="password" required minLength={6} placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} />
-              <Button className="h-11" disabled={busy}>{mode === "in" ? "Sign in" : "Create account"}</Button>
+              <Button variant="brand" className="h-11" disabled={busy}>{mode === "in" ? "Sign in" : "Create account"}</Button>
             </form>
             <button className="mt-5 text-sm text-muted-foreground hover:text-foreground" onClick={() => setMode(mode === "in" ? "up" : "in")}>
               {mode === "in" ? "New to Awanc? Create an account" : "Already have an account? Sign in"}

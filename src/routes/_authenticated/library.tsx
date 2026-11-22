@@ -32,7 +32,7 @@ function Library() {
       <h1 className="text-2xl font-medium tracking-tight">Library</h1>
       <div className="mt-5 flex gap-1 rounded-full border bg-card p-1 text-sm w-fit">
         {(["saved", "favorites"] as const).map((t) => (
-          <Link key={t} to="/library" search={{ tab: t }} className={`rounded-full px-4 py-1.5 capitalize transition-colors ${tab === t ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>{t}</Link>
+          <Link key={t} to="/library" search={{ tab: t }} className={`rounded-full px-4 py-1.5 capitalize transition-colors ${tab === t ? "bg-ink text-primary-foreground shadow-brand" : "text-muted-foreground hover:text-foreground"}`}>{t}</Link>
         ))}
       </div>
       {list.length === 0 ? (

@@ -21,13 +21,14 @@ export function DesignCard({ design, version, stage, onOpen, large }: {
   const run = (fn: () => Promise<unknown>) => fn().catch((e) => toast.error(e?.message ?? "Something went wrong"));
 
   return (
-    <article className="group animate-rise overflow-hidden rounded-2xl border bg-card shadow-soft transition-shadow hover:shadow-lift">
+    <article className="group relative animate-rise overflow-hidden rounded-2xl border bg-card shadow-soft transition-shadow hover:shadow-lift">
+      {busy && <div aria-hidden className="absolute inset-x-0 top-0 h-[2px] bg-brand skeleton-sheen-brand" />}
       <header className="flex items-center gap-3 px-4 py-3">
         <div className="min-w-0 flex-1">
           <h3 className="truncate text-sm font-medium">{ready || !busy ? design.title : "Untitled"}</h3>
           <p className="text-xs text-muted-foreground">{ot.label}{version ? ` · v${version.version}` : ""}</p>
         </div>
-        {design.favorite && <Star className="size-3.5 fill-signal text-signal" />}
+        {design.favorite && <Star className="size-3.5 fill-magenta text-magenta" />}
         <Button size="icon" variant="ghost" className="size-8" disabled={!ready} onClick={onOpen} aria-label="Expand"><Maximize2 className="size-4" /></Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild><Button size="icon" variant="ghost" className="size-8" aria-label="More actions"><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
@@ -71,7 +72,7 @@ export function DesignCard({ design, version, stage, onOpen, large }: {
               </div>
             )}
             <div className="relative flex items-center gap-2 self-start rounded-full border bg-card px-3 py-1.5 text-xs shadow-soft">
-              <span className="size-1.5 rounded-full bg-signal animate-breathe" />
+              <span className="size-1.5 rounded-full bg-brand animate-breathe" />
               {stage === -1 ? "Queued" : STAGES[stage ?? 0]}
             </div>
           </div>

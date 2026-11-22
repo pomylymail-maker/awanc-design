@@ -71,7 +71,7 @@ function SidebarBody({ onNavigate, onCollapse }: { onNavigate?: () => void; onCo
         {onCollapse && <Button size="icon" variant="ghost" className="size-8" onClick={onCollapse} aria-label="Collapse sidebar"><PanelLeft className="size-4" /></Button>}
       </div>
       <div className="space-y-1 px-3">
-        <Button asChild className="w-full justify-start gap-2 rounded-lg"><Link to="/studio" onClick={onNavigate}><Plus className="size-4" />New Design</Link></Button>
+        <Button asChild variant="brand" className="w-full justify-start gap-2 rounded-lg"><Link to="/studio" onClick={onNavigate}><Plus className="size-4" />New Design</Link></Button>
         <div className="relative pt-2">
           <Search className="absolute left-2.5 top-1/2 mt-1 size-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search projects" className="h-9 border-transparent bg-sidebar-accent/60 pl-8 text-sm shadow-none" />

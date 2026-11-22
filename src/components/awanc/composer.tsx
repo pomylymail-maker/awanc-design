@@ -61,7 +61,7 @@ export function Composer({ onSubmit, busy, seed, hasDesigns, settings, setSettin
   }
 
   return (
-    <div className="rounded-[22px] border bg-card shadow-lift transition-shadow focus-within:border-ring/60">
+    <div className="rounded-[22px] border bg-card shadow-lift transition-shadow ring-brand">
       {refs.length > 0 && (
         <div className="flex gap-2 px-4 pt-3">
           {refs.map((r, i) => (
@@ -100,7 +100,7 @@ export function Composer({ onSubmit, busy, seed, hasDesigns, settings, setSettin
           {QUICK.map((id) => {
             const on = types.includes(id);
             return (
-              <button key={id} onClick={() => toggle(id)} className={`shrink-0 rounded-full border px-3 py-1.5 text-xs transition-colors ${on ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground hover:border-ring/50 hover:text-foreground"}`}>
+              <button key={id} onClick={() => toggle(id)} className={`shrink-0 rounded-full border px-3 py-1.5 text-xs transition-colors ${on ? "border-transparent bg-ink text-primary-foreground" : "text-muted-foreground hover:border-ring/50 hover:text-foreground"}`}>
                 {OUTPUT_TYPES.find((o) => o.id === id)!.label}
               </button>
             );
@@ -122,7 +122,7 @@ export function Composer({ onSubmit, busy, seed, hasDesigns, settings, setSettin
             </PopoverContent>
           </Popover>
         </div>
-        <Button size="icon" className="size-10 shrink-0 rounded-full" disabled={!text.trim() || busy} onClick={send} aria-label="Generate"><ArrowUp className="size-4" /></Button>
+        <Button size="icon" variant="brand" className="size-10 shrink-0 rounded-full" disabled={!text.trim() || busy} onClick={send} aria-label="Generate"><ArrowUp className="size-4" /></Button>
       </div>
     </div>
   );

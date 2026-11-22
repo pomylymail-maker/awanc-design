@@ -104,12 +104,13 @@ export function Workspace({ projectId }: { projectId: string | null }) {
     <div className="relative flex min-h-0 flex-1 flex-col">
       <div className="flex-1 overflow-y-auto">
         {empty ? (
-          <div className="mx-auto flex min-h-full max-w-2xl flex-col items-center justify-center px-6 pb-48 pt-20 text-center">
-            <h1 className="animate-rise text-4xl font-medium tracking-[-0.03em] sm:text-5xl">What will we design today?</h1>
-            <p className="mt-4 animate-rise text-muted-foreground [animation-delay:80ms]">From a single idea to an extraordinary interface.</p>
-            <div className="mt-10 grid w-full gap-2 sm:grid-cols-2">
+          <div className="relative mx-auto flex min-h-full max-w-2xl flex-col items-center justify-center px-6 pb-48 pt-20 text-center">
+            <div aria-hidden className="pointer-events-none absolute inset-0 -z-0 bg-aura blur-2xl" />
+            <h1 className="animate-rise relative text-4xl font-medium tracking-[-0.03em] sm:text-5xl">What will we <span className="font-display text-[1.12em] font-normal italic text-brand pr-1">design</span> today?</h1>
+            <p className="relative mt-4 animate-rise text-muted-foreground [animation-delay:80ms]">From a single idea to an extraordinary interface.</p>
+            <div className="relative mt-10 grid w-full gap-2 sm:grid-cols-2">
               {SUGGESTIONS.map((s, i) => (
-                <button key={s} onClick={() => setSeed(s + " ")} style={{ animationDelay: `${140 + i * 50}ms` }} className="animate-rise rounded-xl border bg-card px-4 py-3.5 text-left text-sm text-muted-foreground transition-all hover:-translate-y-px hover:text-foreground hover:shadow-soft">{s}</button>
+                <button key={s} onClick={() => setSeed(s + " ")} style={{ animationDelay: `${140 + i * 50}ms` }} className="animate-rise rounded-xl border bg-card px-4 py-3.5 text-left text-sm text-muted-foreground transition-all hover:-translate-y-px hover:border-magenta/40 hover:text-foreground hover:shadow-soft">{s}</button>
               ))}
             </div>
           </div>
@@ -121,7 +122,7 @@ export function Workspace({ projectId }: { projectId: string | null }) {
               return (
                 <section key={m.id} className="space-y-5">
                   <div className="flex justify-end">
-                    <div className="max-w-xl animate-rise rounded-2xl rounded-br-md bg-primary px-4 py-3 text-sm leading-relaxed text-primary-foreground">
+                    <div className="max-w-xl animate-rise rounded-2xl rounded-br-md bg-ink px-4 py-3 text-sm leading-relaxed text-primary-foreground">
                       {m.content}
                       {m.attachments.length > 0 && <div className="mt-2 flex gap-1.5">{m.attachments.map((a, i) => <img key={i} src={a} alt="Reference" className="size-10 rounded-md object-cover" />)}</div>}
                     </div>
