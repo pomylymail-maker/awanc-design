@@ -76,8 +76,8 @@ function AuthPage() {
             </div>
             <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" />or<span className="h-px flex-1 bg-border" /></div>
             <form onSubmit={submit} className="grid gap-3">
-              <Input className="h-11" type="email" required placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
-              <Input className="h-11" type="password" required minLength={6} placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} />
+              <Input className="h-12 rounded-full border-foreground/10 bg-card/70 px-5 backdrop-blur-xl" type="email" required placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
+              <Input className="h-12 rounded-full border-foreground/10 bg-card/70 px-5 backdrop-blur-xl" type="password" required minLength={6} placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} />
               <Button variant="brand" className="group h-12 rounded-full text-[14px]" disabled={busy}>{busy ? "One moment…" : mode === "in" ? "Sign in" : "Create account"}<ArrowRight className="transition-transform duration-500 ease-fluid group-hover:translate-x-1" /></Button>
             </form>
             <button className="mt-5 rounded-full px-3 py-1.5 text-sm text-muted-foreground underline-offset-4 transition-colors duration-300 hover:text-foreground hover:underline" onClick={() => setMode(mode === "in" ? "up" : "in")}>
