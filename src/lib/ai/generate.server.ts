@@ -1,7 +1,10 @@
 import { createOpenAI } from "@ai-sdk/openai";
 import { streamText, type ModelMessage, type UserContent } from "ai";
+import { transform } from "sucrase";
 import { createLovableAiGatewayRunIdFetch } from "./run-id.server";
-import { DESIGN_SYSTEM_PROMPT } from "./design-brief.server";
+import { BUILD_PROMPT, DIRECTION_PROMPT, OUTPUT_GUIDES } from "./design-brief.server";
+import { LUCIDE_ICONS } from "./lucide-icons.server";
+import { ALLOWED_IMPORTS, importsOf } from "../preview-runtime";
 
 const GATEWAY = "https://ai.gateway.lovable.dev/v1";
 
@@ -40,7 +43,7 @@ function mapError(e: unknown): never {
   throw new GatewayError(status, msg);
 }
 
-async function run(messages: ModelMessage[], instructions: string, effort: "low" | "medium") {
+async function run(messages: ModelMessage[], instructions: string, effort: "low" | "medium" | "high") {
   try {
     const result = streamText({
       model: provider().responses(model()),
@@ -68,19 +71,88 @@ async function run(messages: ModelMessage[], instructions: string, effort: "low"
   }
 }
 
+/* ---------------- parsing, validation and deterministic fixes ---------------- */
+
+const words = (s: string) => s.replace(/Icon$|^Lucide/g, "").split(/(?=[A-Z0-9])/).filter(Boolean);
+
+/** Closest real lucide icon for a name the model invented (e.g. BarChart3 → ChartBar). */
+export function closestIcon(name: string): string {
+  const want = words(name).map((w) => w.toLowerCase());
+  let best = "Circle";
+  let score = 0;
+  for (const icon of LUCIDE_ICONS) {
+    const have = words(icon).map((w) => w.toLowerCase());
+    const shared = want.filter((w) => have.includes(w)).length;
+    const s = shared ? shared * 10 - Math.abs(have.length - want.length) : 0;
+    if (s > score || (s === score && s > 0 && icon.length < best.length)) {
+      best = icon;
+      score = s;
+    }
+  }
+  return best;
+}
+
+const isIcon = (n: string) => LUCIDE_ICONS.has(n) || LUCIDE_ICONS.has(n.replace(/Icon$/, "")) || LUCIDE_ICONS.has(n.replace(/^Lucide/, ""));
+
+/** Rewrites unknown lucide imports to real icons, keeping the local name so the JSX is untouched. */
+export function fixIcons(code: string): string {
+  return code.replace(/import\s*\{([^}]*)\}\s*from\s*(["'])lucide-react\2/g, (_m, names: string, q: string) => {
+    const specs = names
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .map((spec) => {
+        const [orig, alias] = spec.split(/\s+as\s+/).map((s) => s.trim()) as [string, string | undefined];
+        if (isIcon(orig)) return spec;
+        return `${closestIcon(orig)} as ${alias || orig}`;
+      });
+    return `import { ${specs.join(", ")} } from ${q}lucide-react${q}`;
+  });
+}
+
+export function validateCode(code: string): string | null {
+  if (!/export\s+default\s+function\s+App\b/.test(code) && !/export\s+default\s+App\b/.test(code))
+    return "The file must `export default function App()`.";
+  const bad = importsOf(code).find((s) => !ALLOWED_IMPORTS.includes(s));
+  if (bad) return `Disallowed import "${bad}". Only react, lucide-react, framer-motion and recharts may be imported.`;
+  try {
+    transform(code, { transforms: ["jsx"], production: true });
+  } catch (e) {
+    return `The JSX does not compile: ${e instanceof Error ? e.message : String(e)}.`;
+  }
+  return null;
+}
+
 export function parseDesign(text: string) {
   const title = text.match(/TITLE:\s*(.+)/)?.[1]?.trim().replace(/[*`"]/g, "") || "Untitled design";
-  const code = text.match(/```(?:jsx|tsx|javascript|js)?\s*\n([\s\S]*?)```/)?.[1]?.trim();
-  if (!code) return { title, code: null as string | null, problem: "No code block was returned." };
-  if (!/export\s+default\s+function\s+App/.test(code) && !/export\s+default\s+App/.test(code))
-    return { title, code, problem: "The file must `export default function App()`." };
-  const badImport = code.match(/import[^;]*from\s+["'](?!react["'])([^"']+)["']/);
-  if (badImport) return { title, code, problem: `Disallowed import "${badImport[1]}". Only "react" may be imported.` };
-  return { title, code, problem: null as string | null };
+  const fenced = text.match(/```(?:jsx|tsx|javascript|js|react)?\s*\n([\s\S]*?)```/)?.[1]?.trim();
+  if (!fenced) {
+    const open = /```(?:jsx|tsx|javascript|js|react)?\s*\n/.test(text);
+    return {
+      title,
+      code: null as string | null,
+      problem: open ? "The file was cut off before the end. Return the COMPLETE file — tighten the code if needed, but finish it." : "No code block was returned.",
+    };
+  }
+  const code = fixIcons(fenced);
+  return { title, code, problem: validateCode(code) };
 }
+
+function parseDirection(text: string): Record<string, unknown> | null {
+  const raw = text.match(/\{[\s\S]*\}/)?.[0];
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
+/* ---------------- pipeline ---------------- */
 
 export type GenerateInput = {
   prompt: string;
+  outputId: string;
   outputLabel: string;
   device: string;
   viewport: string;
@@ -91,39 +163,67 @@ export type GenerateInput = {
   history: string[];
 };
 
-export async function generateDesignCode(input: GenerateInput) {
+function brief(input: GenerateInput) {
   const s = input.settings as Partial<Record<"theme" | "personality" | "density" | "colors" | "brand", string>>;
   const prefs = [
     s.theme && s.theme !== "auto" ? `Theme: ${s.theme} mode.` : "Theme: choose what fits the brand.",
     s.personality && s.personality !== "auto" ? `Design personality: ${s.personality}.` : "",
     s.density ? `Visual density: ${s.density}.` : "",
-    s.colors ? `Color preferences: ${s.colors}.` : "",
+    s.colors ? `Colour preferences: ${s.colors}.` : "",
     s.brand ? `Brand guidelines: ${s.brand}` : "",
   ].filter(Boolean).join("\n");
-
-  let task = `OUTPUT TYPE: ${input.outputLabel}\nTARGET DEVICE: ${input.device} (${input.viewport})\n${prefs}\n\nBRIEF:\n${input.prompt}`;
+  const guide = OUTPUT_GUIDES[input.outputId] ?? "";
+  let task = `OUTPUT TYPE: ${input.outputLabel}\nTARGET DEVICE: ${input.device} (${input.viewport})\nWHAT EXCELLENT LOOKS LIKE FOR THIS TYPE: ${guide}\n${prefs}\n\nBRIEF:\n${input.prompt}`;
   if (input.history.length) task = `Earlier requests in this project, for context:\n- ${input.history.join("\n- ")}\n\n` + task;
-  if (input.mode === "refine" && input.previousCode)
-    task += `\n\nThis is a REFINEMENT of the existing design below. Apply the requested change faithfully, keep what wasn't asked to change, and return the full updated file.\n\n\`\`\`jsx\n${input.previousCode}\n\`\`\``;
+  return task;
+}
+
+function withReferences(text: string, refs: string[]): UserContent {
+  const content: UserContent = [{ type: "text", text }];
+  for (const ref of refs.slice(0, 4)) content.push({ type: "image", image: ref });
+  if (refs.length) content.push({ type: "text", text: "The attached images are visual references: study their layout, typography, colour and mood, and let them steer the direction." });
+  return content;
+}
+
+async function artDirection(input: GenerateInput) {
+  let task = brief(input);
   if (input.mode === "variation" && input.previousCode)
-    task += `\n\nCreate a VARIATION: a meaningfully different visual direction (new layout composition, typography pairing and palette) for the same product — not a recolor. Previous direction for reference (do not copy):\n\`\`\`jsx\n${input.previousCode.slice(0, 6000)}\n\`\`\``;
+    task += `\n\nThis is a VARIATION. Create a direction that is clearly different from the existing one below — different layout composition, typography pairing, palette and signature — while serving the same product.\n\`\`\`jsx\n${input.previousCode.slice(0, 5000)}\n\`\`\``;
+  const text = await run([{ role: "user", content: withReferences(task, input.references) }], DIRECTION_PROMPT, "medium");
+  return { text: text.trim(), spec: parseDirection(text) };
+}
 
-  const content: UserContent = [{ type: "text", text: task }];
-  for (const ref of input.references.slice(0, 4)) content.push({ type: "image", image: ref });
-  if (input.references.length) content.push({ type: "text", text: "Use the attached images as visual references." });
-
-  const messages: ModelMessage[] = [{ role: "user", content }];
-  let text = await run(messages, DESIGN_SYSTEM_PROMPT, "medium");
-  let parsed = parseDesign(text);
-  if (parsed.problem) {
-    // One repair pass.
-    messages.push({ role: "assistant", content: text });
-    messages.push({ role: "user", content: `Your output broke the code contract: ${parsed.problem} Return the complete corrected file now, following the contract exactly.` });
-    text = await run(messages, DESIGN_SYSTEM_PROMPT, "low");
-    parsed = parseDesign(text);
-    if (parsed.problem || !parsed.code) throw new GatewayError(422, `The design couldn't be completed: ${parsed.problem}`);
+export async function generateDesignCode(input: GenerateInput) {
+  let direction: { text: string; spec: Record<string, unknown> | null } | null = null;
+  if (input.mode !== "refine") {
+    try {
+      direction = await artDirection(input);
+    } catch (e) {
+      // Credits, rate limits and config problems stop the job; anything else falls back to a single pass.
+      if (e instanceof GatewayError && [401, 402, 403, 429].includes(e.status)) throw e;
+      console.error("art direction failed, building without it", e);
+    }
   }
-  return { title: parsed.title, code: parsed.code! };
+
+  let task = brief(input);
+  if (direction) task += `\n\nART DIRECTION — build this precisely (refine details, never abandon it):\n${direction.spec ? JSON.stringify(direction.spec, null, 2) : direction.text}`;
+  if (input.mode === "refine" && input.previousCode)
+    task += `\n\nThis is a REFINEMENT of the existing design below. Apply the requested change thoroughly and with the same craft, keep the established direction and everything that wasn't asked to change, and return the full updated file.\n\n\`\`\`jsx\n${input.previousCode}\n\`\`\``;
+
+  const messages: ModelMessage[] = [{ role: "user", content: withReferences(task, input.references) }];
+  let text = await run(messages, BUILD_PROMPT, input.mode === "refine" ? "medium" : "high");
+  let parsed = parseDesign(text);
+
+  for (let attempt = 0; parsed.problem && attempt < 2; attempt++) {
+    messages.push({ role: "assistant", content: text });
+    messages.push({ role: "user", content: `Your output broke the code contract: ${parsed.problem}\nReturn the complete corrected file now — same design, following the contract exactly.` });
+    text = await run(messages, BUILD_PROMPT, "low");
+    parsed = parseDesign(text);
+  }
+  if (parsed.problem || !parsed.code) throw new GatewayError(422, `The design couldn't be completed: ${parsed.problem}`);
+
+  const specName = typeof direction?.spec?.["name"] === "string" ? (direction.spec["name"] as string) : null;
+  return { title: parsed.title !== "Untitled design" ? parsed.title : specName ?? parsed.title, code: parsed.code, direction: direction?.spec ?? null };
 }
 
 export async function routeFollowUp(prompt: string, designs: { index: number; title: string; type: string }[]) {
