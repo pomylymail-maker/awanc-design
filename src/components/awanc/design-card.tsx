@@ -1,0 +1,92 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { Maximize2, MoreHorizontal, RotateCw, Star, Bookmark, Copy, Shuffle, Trash2, AlertCircle } from "lucide-react";
+import { toast } from "sonner";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Button } from "@/components/ui/button";
+import { PreviewFrame } from "./preview-frame";
+import { DEVICE_SIZES, STAGES, outputType } from "@/lib/output-types";
+import type { Design, Version } from "@/lib/project-data";
+import { createVariation, deleteDesign, patchDesign, regenerateDesign, retryDesign } from "@/lib/actions";
+
+export function DesignCard({ design, version, stage, onOpen, large }: {
+  design: Design; version: Version | null; stage: number | undefined; onOpen: () => void; large?: boolean;
+}) {
+  const qc = useQueryClient();
+  const ot = outputType(design.output_type);
+  const size = DEVICE_SIZES[ot.device];
+  const busy = stage !== undefined;
+  const interrupted = !busy && (design.status === "generating" || design.status === "queued");
+  const failed = !busy && (design.status === "failed" || interrupted);
+  const ready = !!version;
+  const run = (fn: () => Promise<unknown>) => fn().catch((e) => toast.error(e?.message ?? "Something went wrong"));
+
+  return (
+    <article className="group animate-rise overflow-hidden rounded-2xl border bg-card shadow-soft transition-shadow hover:shadow-lift">
+      <header className="flex items-center gap-3 px-4 py-3">
+        <div className="min-w-0 flex-1">
+          <h3 className="truncate text-sm font-medium">{ready || !busy ? design.title : "Untitled"}</h3>
+          <p className="text-xs text-muted-foreground">{ot.label}{version ? ` · v${version.version}` : ""}</p>
+        </div>
+        {design.favorite && <Star className="size-3.5 fill-signal text-signal" />}
+        <Button size="icon" variant="ghost" className="size-8" disabled={!ready} onClick={onOpen} aria-label="Expand"><Maximize2 className="size-4" /></Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild><Button size="icon" variant="ghost" className="size-8" aria-label="More actions"><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-48">
+            <DropdownMenuItem disabled={busy} onClick={() => run(() => regenerateDesign(design, qc))}><RotateCw />Regenerate</DropdownMenuItem>
+            <DropdownMenuItem disabled={!ready} onClick={() => run(() => createVariation(design, qc))}><Shuffle />Create variation</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => run(() => patchDesign(design, { favorite: !design.favorite }, qc))}><Star />{design.favorite ? "Unfavorite" : "Favorite"}</DropdownMenuItem>
+            <DropdownMenuItem disabled={!ready} onClick={() => run(() => patchDesign(design, { saved: !design.saved }, qc))}><Bookmark />{design.saved ? "Unsave" : "Save"}</DropdownMenuItem>
+            <DropdownMenuItem disabled={!ready} onClick={() => { navigator.clipboard.writeText(version!.code); toast.success("Code copied"); }}><Copy />Copy code</DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem className="text-destructive" onClick={() => run(() => deleteDesign(design, qc))}><Trash2 />Delete</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </header>
+
+      <div
+        role="button"
+        tabIndex={ready ? 0 : -1}
+        onClick={() => ready && onOpen()}
+        onKeyDown={(e) => e.key === "Enter" && ready && onOpen()}
+        className={`relative block w-full cursor-pointer overflow-hidden border-t bg-canvas text-left ${large ? "aspect-[16/10]" : "aspect-[4/3]"}`}
+      >
+        {ready && (
+          <div className={`absolute inset-0 ${ot.device === "mobile" ? "flex justify-center p-5" : ""}`}>
+            {ot.device === "mobile" ? (
+              <div className="h-full overflow-hidden rounded-[22px] border-[5px] border-primary bg-card shadow-soft" style={{ aspectRatio: `${size.w}/${size.h}` }}>
+                <PreviewFrame code={version.code} width={size.w} height={size.h} />
+              </div>
+            ) : (
+              <PreviewFrame code={version.code} width={size.w} height={size.h} />
+            )}
+          </div>
+        )}
+        {busy && (
+          <div className={`absolute inset-0 flex flex-col justify-end p-5 ${ready ? "bg-background/80 backdrop-blur-[2px]" : ""}`}>
+            {!ready && (
+              <div className="absolute inset-5 grid grid-rows-[auto_1fr_auto] gap-3 opacity-70">
+                <div className="h-6 w-2/5 rounded-md skeleton-sheen" />
+                <div className="grid grid-cols-3 gap-3"><div className="col-span-2 rounded-lg skeleton-sheen" /><div className="rounded-lg skeleton-sheen" /></div>
+                <div className="h-4 w-3/5 rounded-md skeleton-sheen" />
+              </div>
+            )}
+            <div className="relative flex items-center gap-2 self-start rounded-full border bg-card px-3 py-1.5 text-xs shadow-soft">
+              <span className="size-1.5 rounded-full bg-signal animate-breathe" />
+              {stage === -1 ? "Queued" : STAGES[stage ?? 0]}
+            </div>
+          </div>
+        )}
+        {failed && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-background/90 p-6 text-center">
+            <AlertCircle className="size-5 text-destructive" />
+            <p className="max-w-xs text-xs text-muted-foreground">{interrupted ? "Generation was interrupted." : design.error || "This design couldn't be generated."}</p>
+            <Button size="sm" variant="outline" onClick={(e) => { e.stopPropagation(); run(() => retryDesign(design, qc)); }}><RotateCw className="size-3.5" />Retry</Button>
+          </div>
+        )}
+      </div>
+      {ready && design.error && !busy && (
+        <p className="border-t px-4 py-2 text-xs text-destructive">Last update failed: {design.error}</p>
+      )}
+    </article>
+  );
+}
