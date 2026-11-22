@@ -61,12 +61,12 @@ function AuthPage() {
     <main className="relative grid min-h-screen place-items-center overflow-hidden bg-background px-6">
       <div className="absolute inset-0 [mask-image:radial-gradient(ellipse_80%_70%_at_50%_45%,black_25%,transparent_85%)]"><FluidField /></div>
       <div className="grain absolute inset-0" />
-      <div className="relative w-full max-w-sm animate-rise rounded-3xl border bg-card/75 p-7 shadow-lift backdrop-blur-xl">
+      <div className="relative w-full max-w-sm animate-rise">
         <AwancWordmark />
         <h1 className="mt-10 text-4xl font-medium tracking-[-0.03em]"><FluidWords text="Exceptional" /><span className="animate-word font-display text-[1.12em] font-normal italic text-brand pr-1" style={{ animationDelay: "90ms" }}>design.</span><br /><FluidWords text="Just ask." delay={200} /></h1>
         <p className="mt-3 text-sm text-muted-foreground">{mode === "in" ? "Sign in to your studio." : "Create your studio account."}</p>
         {sent ? (
-          <p className="mt-8 rounded-xl border bg-card p-4 text-sm">Check your inbox to confirm <b>{email}</b>, then come back to sign in.</p>
+          <p className="mt-8 text-sm leading-relaxed">Check your inbox to confirm <b>{email}</b>, then come back to sign in.</p>
         ) : (
           <>
             <div className="mt-8 grid gap-2">
