@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Awanc Design architecture
+- AI design generation runs only in `src/lib/designs.functions.ts` (auth-protected server fns) using helpers in `src/lib/ai/*.server.ts`; the model is configurable via `AWANC_MODEL`. Why: keeps the key and prompts server-side.
+- Generated designs are a single self-contained React JSX file (`export default function App`, imports only from "react") rendered in a `sandbox="allow-scripts"` iframe via `src/lib/preview-html.ts`. Why: preview and exported code are always the same source, isolated from the app origin.
+- Jobs run one at a time through the client queue in `src/lib/runner.ts`; each design's status and versions persist in `designs` / `design_versions`. Why: progressive, per-card results that survive navigation and reloads.
