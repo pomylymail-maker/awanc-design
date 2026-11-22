@@ -20,7 +20,7 @@ export function DesignCard({ design, version, stage, onOpen, large }: {
   const failed = !busy && (design.status === "failed" || interrupted);
   const ready = !!version;
   const kind = skeletonKind(design.output_type, ot.device);
-  const steps = STAGES.filter((s) => s !== "Ready");
+  const steps = STAGES;
   const run = (fn: () => Promise<unknown>) => fn().catch((e) => toast.error(e?.message ?? "Something went wrong"));
 
   return (
