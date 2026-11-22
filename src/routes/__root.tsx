@@ -14,6 +14,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { bindRunner } from "@/lib/runner";
 import { installPress } from "@/lib/press";
+import { Splash, SPLASH_KEY } from "@/components/awanc/splash";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -113,9 +114,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
+        <script dangerouslySetInnerHTML={{ __html: `try{if(sessionStorage.getItem("${SPLASH_KEY}")==="1")document.documentElement.classList.add("splash-seen")}catch(e){}` }} />
       </head>
       <body>
         {children}
@@ -144,6 +146,7 @@ function RootComponent() {
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
       <Toaster position="bottom-right" />
+      <Splash />
     </QueryClientProvider>
   );
 }
