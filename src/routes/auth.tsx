@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { LovableMark } from "@lovable.dev/cloud-auth-js/react";
 import { Button } from "@/components/ui/button";
+import { ArrowRight } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { AwancWordmark } from "@/components/awanc/logo";
 import { toast } from "sonner";
@@ -70,16 +71,16 @@ function AuthPage() {
         ) : (
           <>
             <div className="mt-8 grid gap-2">
-              <Button variant="outline" className="h-11" onClick={() => oauth("google")}><GoogleG />Continue with Google</Button>
-              <Button variant="outline" className="h-11" onClick={() => oauth("lovable")}><LovableMark className="size-[18px]" />Continue with Lovable</Button>
+              <Button variant="outline" className="h-12 rounded-full border-foreground/10 bg-card/70 text-[14px] font-normal backdrop-blur-xl hover:bg-card" onClick={() => oauth("google")}><GoogleG />Continue with Google</Button>
+              <Button variant="outline" className="h-12 rounded-full border-foreground/10 bg-card/70 text-[14px] font-normal backdrop-blur-xl hover:bg-card" onClick={() => oauth("lovable")}><LovableMark className="size-[18px]" />Continue with Lovable</Button>
             </div>
             <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" />or<span className="h-px flex-1 bg-border" /></div>
             <form onSubmit={submit} className="grid gap-3">
               <Input className="h-11" type="email" required placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
               <Input className="h-11" type="password" required minLength={6} placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} />
-              <Button variant="brand" className="h-11" disabled={busy}>{mode === "in" ? "Sign in" : "Create account"}</Button>
+              <Button variant="brand" className="group h-12 rounded-full text-[14px]" disabled={busy}>{busy ? "One moment…" : mode === "in" ? "Sign in" : "Create account"}<ArrowRight className="transition-transform duration-500 ease-fluid group-hover:translate-x-1" /></Button>
             </form>
-            <button className="mt-5 text-sm text-muted-foreground hover:text-foreground" onClick={() => setMode(mode === "in" ? "up" : "in")}>
+            <button className="mt-5 rounded-full px-3 py-1.5 text-sm text-muted-foreground underline-offset-4 transition-colors duration-300 hover:text-foreground hover:underline" onClick={() => setMode(mode === "in" ? "up" : "in")}>
               {mode === "in" ? "New to Awanc? Create an account" : "Already have an account? Sign in"}
             </button>
           </>
