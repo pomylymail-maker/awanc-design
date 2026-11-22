@@ -30,6 +30,17 @@ export function bindRunner(client: QueryClient) {
   qc = client;
 }
 
+/** Show designs as queued right away, before their job details are ready. */
+export function markQueued(ids: string[]) {
+  for (const id of ids) if (!stages.has(id)) stages.set(id, -1);
+  emit();
+}
+
+export function unmarkQueued(ids: string[]) {
+  for (const id of ids) if (stages.get(id) === -1 && !queue.some((j) => j.designId === id)) stages.delete(id);
+  emit();
+}
+
 export function enqueue(jobs: Job[]) {
   for (const j of jobs) {
     queue.push(j);

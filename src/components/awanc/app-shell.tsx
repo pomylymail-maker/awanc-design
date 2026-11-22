@@ -41,23 +41,31 @@ function SidebarBody({ onNavigate, onCollapse }: { onNavigate?: () => void; onCo
 
   async function rename() {
     if (!renaming) return;
-    const { error } = await supabase.from("projects").update({ title: name.trim() || "Untitled design" }).eq("id", renaming.id);
-    if (error) { toast.error(error.message); return; }
+    const target = renaming;
+    const title = name.trim() || "Untitled design";
+    const prev = qc.getQueryData<Project[]>(["projects"]);
+    qc.setQueryData<Project[]>(["projects"], (l) => l?.map((x) => (x.id === target.id ? { ...x, title } : x)));
     setRenaming(null);
-    await qc.invalidateQueries({ queryKey: ["projects"] });
-    await qc.invalidateQueries({ queryKey: ["project", renaming.id] });
+    const { error } = await supabase.from("projects").update({ title }).eq("id", target.id);
+    if (error) { qc.setQueryData(["projects"], prev); toast.error(error.message); return; }
+    void qc.invalidateQueries({ queryKey: ["projects"] });
+    void qc.invalidateQueries({ queryKey: ["project", target.id] });
   }
   async function remove(p: Project) {
-    const { error } = await supabase.from("projects").delete().eq("id", p.id);
-    if (error) { toast.error(error.message); return; }
-    await qc.invalidateQueries({ queryKey: ["projects"] });
+    const prev = qc.getQueryData<Project[]>(["projects"]);
+    qc.setQueryData<Project[]>(["projects"], (l) => l?.filter((x) => x.id !== p.id));
     if (params.projectId === p.id) navigate({ to: "/studio" });
+    const { error } = await supabase.from("projects").delete().eq("id", p.id);
+    if (error) { qc.setQueryData(["projects"], prev); toast.error(error.message); return; }
+    void qc.invalidateQueries({ queryKey: ["projects"] });
   }
   async function saveProfile() {
-    const { error } = await supabase.from("profiles").update({ display_name: displayName }).eq("id", profile!.id);
-    if (error) { toast.error(error.message); return; }
-    await qc.invalidateQueries({ queryKey: ["profile"] });
+    const prev = qc.getQueryData<NonNullable<typeof profile>>(["profile"]);
+    if (prev) qc.setQueryData(["profile"], { ...prev, name: displayName || prev.name });
     setSettingsOpen(false);
+    const { error } = await supabase.from("profiles").update({ display_name: displayName }).eq("id", profile!.id);
+    if (error) { if (prev) qc.setQueryData(["profile"], prev); toast.error(error.message); return; }
+    void qc.invalidateQueries({ queryKey: ["profile"] });
   }
   async function signOut() {
     await qc.cancelQueries();

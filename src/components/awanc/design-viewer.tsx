@@ -71,9 +71,9 @@ export function DesignViewer({ design, versions, onClose }: { design: Design; ve
 
       <footer className="flex justify-center border-t bg-background py-3">
         <div className="relative grid grid-cols-2 rounded-full border bg-card p-1 shadow-soft">
-          <span aria-hidden className="absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-primary transition-transform duration-500 ease-fluid" style={{ transform: mode === "code" ? "translateX(100%)" : "none" }} />
+          <span aria-hidden className="absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-primary transition-transform duration-300 ease-fluid" style={{ transform: mode === "code" ? "translateX(100%)" : "none" }} />
           {(["preview", "code"] as const).map((m) => (
-            <button key={m} onClick={() => setMode(m)} className={`relative z-10 rounded-full px-7 py-2 text-sm font-medium capitalize transition-colors duration-500 ${mode === m ? "text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>{m}</button>
+            <button key={m} onClick={() => setMode(m)} className={`relative z-10 rounded-full px-7 py-2 text-sm font-medium capitalize transition-colors duration-200 ${mode === m ? "text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>{m}</button>
           ))}
         </div>
       </footer>
