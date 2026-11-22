@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { LogoMark, UPPER_PATH_D, LOWER_PATH_D } from "./logo-mark";
 
 /**
  * Opening splash: a full-screen fluid of the logo's colours condenses into the two ribbons,
@@ -7,8 +8,6 @@ import { useEffect, useRef, useState } from "react";
  */
 export const SPLASH_KEY = "awanc-splash-seen";
 
-const UPPER_PATH_D = "M 197 60 L 375 60 L 274.53 229.54 A 95 95 0 0 1 193 276 L 69 276 Z";
-const LOWER_PATH_D = "M 285.84 210.46 A 95 95 0 0 1 367.37 164 L 491.37 164 L 363.37 380 L 185.37 380 Z";
 
 type Plume = {
   startX: number; startY: number; orbitX: number; orbitY: number; freq: number; phase: number;
@@ -42,7 +41,7 @@ const easeOutExpo = (t: number) => (t === 1 ? 1 : 1 - Math.pow(2, -10 * t));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 export function Splash() {
-  const [phase, setPhase] = useState<"playing" | "revealing" | "done">("playing");
+  const [phase, setPhase] = useState<"waiting" | "playing" | "revealing" | "done">("waiting");
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
 
@@ -50,6 +49,7 @@ export function Splash() {
     let seen = false;
     try { seen = sessionStorage.getItem(SPLASH_KEY) === "1"; sessionStorage.setItem(SPLASH_KEY, "1"); } catch { /* storage blocked */ }
     if (seen) { setPhase("done"); return; }
+    setPhase("playing");
 
     const canvas = canvasRef.current;
     const svgEl = svgRef.current;
@@ -218,54 +218,9 @@ export function Splash() {
   if (phase === "done") return null;
 
   return (
-    <div id="awanc-splash" aria-hidden className={`awanc-splash fixed inset-0 z-[200] flex items-center justify-center overflow-hidden p-8 select-none ${phase === "revealing" ? "is-revealing" : ""}`}>
+    <div id="awanc-splash" aria-hidden className={`awanc-splash fixed inset-0 z-[200] flex items-center justify-center overflow-hidden p-8 select-none ${phase === "revealing" ? "is-revealing" : ""} ${phase === "waiting" ? "is-waiting" : ""}`}>
       <canvas ref={canvasRef} className="splash-canvas" />
-      <svg ref={svgRef} className="splash-logo relative z-10 block h-auto w-52 max-w-[72vw] overflow-visible sm:w-64 md:w-72" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 440" role="img" aria-label="Awanc">
-        <defs>
-          <clipPath id="spl-clip-upper"><path d={UPPER_PATH_D} /></clipPath>
-          <clipPath id="spl-clip-lower"><path d={LOWER_PATH_D} /></clipPath>
-          <linearGradient id="spl-upper-base" x1="15%" y1="10%" x2="88%" y2="90%">
-            <stop offset="0%" stopColor="#09070e" /><stop offset="52%" stopColor="#11091d" /><stop offset="100%" stopColor="#3b0952" />
-          </linearGradient>
-          <radialGradient id="spl-upper-magenta" cx="262" cy="226" r="158" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#f229f5" stopOpacity="1" /><stop offset="28%" stopColor="#c314e8" stopOpacity="0.95" /><stop offset="58%" stopColor="#530a7d" stopOpacity="0.6" /><stop offset="100%" stopColor="#09070e" stopOpacity="0" />
-          </radialGradient>
-          <radialGradient id="spl-upper-blue" cx="118" cy="284" r="142" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#1818ff" stopOpacity="1" /><stop offset="38%" stopColor="#4e10f0" stopOpacity="0.88" /><stop offset="72%" stopColor="#220863" stopOpacity="0.35" /><stop offset="100%" stopColor="#09070e" stopOpacity="0" />
-          </radialGradient>
-          <radialGradient id="spl-upper-vignette" cx="165" cy="95" r="155" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#08060c" stopOpacity="0.95" /><stop offset="65%" stopColor="#08060c" stopOpacity="0.45" /><stop offset="100%" stopColor="#08060c" stopOpacity="0" />
-          </radialGradient>
-          <linearGradient id="spl-lower-base" x1="20%" y1="15%" x2="78%" y2="90%">
-            <stop offset="0%" stopColor="#2a0a36" /><stop offset="55%" stopColor="#0f0a16" /><stop offset="100%" stopColor="#09070d" />
-          </linearGradient>
-          <radialGradient id="spl-lower-gold" cx="484" cy="164" r="205" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#ffd200" stopOpacity="1" /><stop offset="24%" stopColor="#ff780a" stopOpacity="0.98" /><stop offset="52%" stopColor="#de2148" stopOpacity="0.85" /><stop offset="78%" stopColor="#4e0c4a" stopOpacity="0.4" /><stop offset="100%" stopColor="#09070d" stopOpacity="0" />
-          </radialGradient>
-          <radialGradient id="spl-lower-crimson" cx="352" cy="186" r="145" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#eb2d5c" stopOpacity="0.92" /><stop offset="45%" stopColor="#871464" stopOpacity="0.62" /><stop offset="100%" stopColor="#09070d" stopOpacity="0" />
-          </radialGradient>
-          <radialGradient id="spl-lower-shadow" cx="305" cy="365" r="175" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#09070c" stopOpacity="0.96" /><stop offset="65%" stopColor="#09070c" stopOpacity="0.55" /><stop offset="100%" stopColor="#09070c" stopOpacity="0" />
-          </radialGradient>
-        </defs>
-        <g className="ribbon-upper" clipPath="url(#spl-clip-upper)">
-          <rect x="60" y="50" width="330" height="240" fill="url(#spl-upper-base)" />
-          <g className="glow-drift-cool">
-            <rect x="60" y="50" width="330" height="240" fill="url(#spl-upper-blue)" />
-            <rect x="60" y="50" width="330" height="240" fill="url(#spl-upper-magenta)" />
-          </g>
-          <rect x="60" y="50" width="330" height="240" fill="url(#spl-upper-vignette)" />
-        </g>
-        <g className="ribbon-lower" clipPath="url(#spl-clip-lower)">
-          <rect x="175" y="155" width="330" height="240" fill="url(#spl-lower-base)" />
-          <g className="glow-drift-warm">
-            <rect x="175" y="155" width="330" height="240" fill="url(#spl-lower-crimson)" />
-            <rect x="175" y="155" width="330" height="240" fill="url(#spl-lower-gold)" />
-          </g>
-          <rect x="175" y="155" width="330" height="240" fill="url(#spl-lower-shadow)" />
-        </g>
-      </svg>
+      <LogoMark ref={svgRef} className="splash-logo relative z-10 block h-auto w-52 max-w-[72vw] overflow-visible sm:w-64 md:w-72" />
     </div>
   );
 }

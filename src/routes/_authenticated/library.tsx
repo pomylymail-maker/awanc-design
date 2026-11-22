@@ -5,7 +5,7 @@ import { useState } from "react";
 import { libraryQuery, versionFor } from "@/lib/project-data";
 import { DesignCard } from "@/components/awanc/design-card";
 import { DesignViewer } from "@/components/awanc/design-viewer";
-import { CardSkeleton } from "@/components/awanc/skeletons";
+import { CardSkeleton, SlowLoader } from "@/components/awanc/skeletons";
 
 export const Route = createFileRoute("/_authenticated/library")({
   validateSearch: z.object({ tab: z.enum(["saved", "favorites"]).default("saved") }),
@@ -37,7 +37,7 @@ function Library() {
         ))}
       </div>
       {isPending ? (
-        <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <CardSkeleton key={i} d={i * 110} kind={i === 1 ? "dashboard" : "site"} />)}</div>
+        <div className="relative mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <CardSkeleton key={i} d={i * 110} kind={i === 1 ? "dashboard" : "site"} />)}<SlowLoader /></div>
       ) : list.length === 0 ? (
         <p className="mt-16 text-sm text-muted-foreground">Nothing here yet. Use Save or the star on any design.</p>
       ) : (

@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import type { Device } from "@/lib/output-types";
 import { AwancWordmark } from "./logo";
+import { LogoLoader } from "./logo-mark";
 
 type On = boolean | "ghost";
 const delay = (d: number) => ({ "--d": `${d}ms` }) as CSSProperties;
@@ -90,12 +91,23 @@ export function CardSkeleton({ d = 0, kind = "site" }: { d?: number; kind?: Skel
   );
 }
 
+/** The logo preloader, appearing over a skeleton only once a load is taking a while. */
+export function SlowLoader({ delay = 600 }: { delay?: number }) {
+  return (
+    <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
+      <div className="absolute inset-0 animate-rise bg-background/70 backdrop-blur-[2px]" style={{ animationDelay: `${delay}ms` }} />
+      <LogoLoader delay={delay} className="relative" />
+    </div>
+  );
+}
+
 /** A project conversation while it loads. */
 export function WorkspaceSkeleton() {
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6 px-4 pb-56 pt-8 sm:px-8" aria-busy="true" aria-label="Loading project">
+    <div className="relative mx-auto min-h-[70vh] w-full max-w-6xl space-y-6 px-4 pb-56 pt-8 sm:px-8" aria-busy="true" aria-label="Loading project">
       <div className="flex justify-end"><Bone className="h-12 w-[min(22rem,75%)] rounded-2xl rounded-br-md" /></div>
       <div className="grid gap-5 md:grid-cols-2"><CardSkeleton /><CardSkeleton d={140} kind="dashboard" /></div>
+      <SlowLoader />
     </div>
   );
 }
@@ -128,6 +140,7 @@ export function ShellSkeleton() {
           <div className="mt-6 grid w-full gap-2 sm:grid-cols-2">{[0, 1, 2, 3].map((i) => <Bone key={i} d={200 + i * 70} className="h-12 rounded-xl" />)}</div>
         </div>
         <div className="absolute inset-x-3 bottom-6 mx-auto max-w-3xl sm:inset-x-8"><Bone className="h-[108px] rounded-[22px]" /></div>
+        <SlowLoader />
       </main>
     </div>
   );

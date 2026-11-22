@@ -276,7 +276,20 @@
 }
 @keyframes splashRibbonUpper { 0% { transform: translate(0, 0); } 100% { transform: translate(36px, -60px); } }
 @keyframes splashRibbonLower { 0% { transform: translate(0, 0); } 100% { transform: translate(-36px, 60px); } }
+/* Logo preloader (slow screens, and the splash while the page itself is still loading) */
+.logo-loader { opacity: 0; animation: loaderAppear 700ms cubic-bezier(.16,1,.3,1) both; }
+.logo-loader .logo-loader-mark, .awanc-splash.is-waiting .splash-logo { filter: drop-shadow(0 16px 32px rgba(18, 9, 32, 0.09)); animation: logoAmbientBreath 2.6s ease-in-out infinite; }
+.awanc-splash.is-waiting .splash-logo { opacity: 0; animation: loaderAppear 700ms cubic-bezier(.16,1,.3,1) 350ms forwards, logoAmbientBreath 2.6s ease-in-out 350ms infinite; }
+.logo-loader .ribbon-upper, .awanc-splash.is-waiting .ribbon-upper { animation: loaderRibbonUpper 2.6s cubic-bezier(.65,0,.35,1) infinite; }
+.logo-loader .ribbon-lower, .awanc-splash.is-waiting .ribbon-lower { animation: loaderRibbonLower 2.6s cubic-bezier(.65,0,.35,1) infinite; }
+.logo-loader .glow-drift-cool, .awanc-splash.is-waiting .glow-drift-cool { transform-origin: 220px 230px; animation: splashGlowCool 3.4s ease-in-out infinite; }
+.logo-loader .glow-drift-warm, .awanc-splash.is-waiting .glow-drift-warm { transform-origin: 420px 180px; animation: splashGlowWarm 3.4s ease-in-out .2s infinite; }
+@keyframes loaderAppear { from { opacity: 0; transform: scale(.94); filter: blur(6px); } to { opacity: 1; transform: none; filter: blur(0); } }
+@keyframes logoAmbientBreath { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-3px) scale(1.02); } }
+@keyframes loaderRibbonUpper { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(12px, -20px); } }
+@keyframes loaderRibbonLower { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(-12px, 20px); } }
 @media (prefers-reduced-motion: reduce) {
+  .logo-loader, .logo-loader *, .awanc-splash.is-waiting .splash-logo { animation: none !important; opacity: 1; }
   .awanc-splash .splash-canvas { display: none !important; }
   .awanc-splash .splash-logo { opacity: 1 !important; animation: none !important; transition: none !important; }
   .awanc-splash .glow-drift-cool, .awanc-splash .glow-drift-warm, .awanc-splash .ribbon-upper, .awanc-splash .ribbon-lower { animation: none !important; }
