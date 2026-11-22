@@ -100,7 +100,7 @@ export function Composer({ onSubmit, busy, seed, hasDesigns, settings, setSettin
           {QUICK.map((id) => {
             const on = types.includes(id);
             return (
-              <button key={id} onClick={() => toggle(id)} className={`shrink-0 rounded-full border px-3 py-1.5 text-xs transition-colors ${on ? "border-transparent bg-ink text-primary-foreground" : "text-muted-foreground hover:border-ring/50 hover:text-foreground"}`}>
+              <button key={id} onClick={() => toggle(id)} className={`shrink-0 rounded-full border px-3 py-1.5 text-xs transition-colors ${on ? "border-transparent bg-primary text-primary-foreground" : "text-muted-foreground hover:border-ring/50 hover:text-foreground"}`}>
                 {OUTPUT_TYPES.find((o) => o.id === id)!.label}
               </button>
             );

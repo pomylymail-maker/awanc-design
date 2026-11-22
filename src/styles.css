@@ -75,7 +75,7 @@
   --color-canvas: var(--canvas);
   --shadow-soft: var(--shadow-soft);
   --shadow-lift: var(--shadow-lift);
-  --shadow-brand: var(--shadow-brand);
+  --shadow-brand: 0 1px 2px oklch(0.16 0.03 300 / 0.12), 0 6px 16px -8px oklch(0.16 0.03 300 / 0.35);
   --color-cobalt: var(--cobalt);
   --color-magenta: var(--magenta);
   --color-crimson: var(--crimson);
@@ -114,17 +114,16 @@
   --destructive-foreground: oklch(0.985 0.004 310);
   --border: oklch(0.915 0.01 310);
   --input: oklch(0.9 0.012 310);
-  --ring: var(--magenta);
+  --ring: oklch(0.45 0.03 300);
   --signal: var(--magenta);
   --success: oklch(0.6 0.1 155);
   --canvas: oklch(0.968 0.008 310);
 
-  --gradient-brand: linear-gradient(115deg, var(--cobalt) 0%, var(--magenta) 38%, var(--crimson) 66%, var(--ember) 86%, var(--gold) 100%);
-  --gradient-ink: radial-gradient(120% 140% at 0% 100%, oklch(0.32 0.2 285) 0%, transparent 55%), radial-gradient(120% 140% at 100% 0%, oklch(0.36 0.17 330) 0%, transparent 60%), var(--obsidian);
-  --gradient-aura: radial-gradient(40% 50% at 30% 30%, oklch(0.63 0.29 322 / 0.10), transparent 70%), radial-gradient(35% 45% at 72% 40%, oklch(0.7 0.2 48 / 0.09), transparent 70%), radial-gradient(30% 40% at 50% 70%, oklch(0.47 0.29 266 / 0.07), transparent 70%);
+  --gradient-brand: linear-gradient(110deg, oklch(0.42 0.16 268) 0%, oklch(0.47 0.17 322) 45%, oklch(0.52 0.15 22) 80%, oklch(0.6 0.13 55) 100%);
+  --gradient-ink: linear-gradient(var(--obsidian), var(--obsidian));
   --shadow-soft: 0 1px 2px oklch(0.16 0.03 300 / 0.05), 0 8px 24px -12px oklch(0.16 0.05 300 / 0.14);
   --shadow-lift: 0 2px 4px oklch(0.16 0.03 300 / 0.05), 0 24px 48px -24px oklch(0.3 0.12 310 / 0.28);
-  --shadow-brand: 0 8px 24px -8px oklch(0.63 0.29 322 / 0.45);
+  --shadow-brand: 0 1px 2px oklch(0.16 0.03 300 / 0.12), 0 6px 16px -8px oklch(0.16 0.03 300 / 0.35);
 
   --chart-1: var(--cobalt);
   --chart-2: var(--magenta);
@@ -138,7 +137,7 @@
   --sidebar-accent: oklch(0.945 0.012 315);
   --sidebar-accent-foreground: var(--obsidian);
   --sidebar-border: oklch(0.92 0.01 310);
-  --sidebar-ring: var(--magenta);
+  --sidebar-ring: oklch(0.45 0.03 300);
 }
 
 @layer base {
@@ -171,7 +170,6 @@
 
 @utility bg-brand { background-image: var(--gradient-brand); }
 @utility bg-ink { background: var(--gradient-ink); }
-@utility bg-aura { background-image: var(--gradient-aura); }
 @utility text-brand {
   background-image: var(--gradient-brand);
   -webkit-background-clip: text;
@@ -179,7 +177,30 @@
   color: transparent;
 }
 @utility ring-brand {
-  &:focus-within { border-color: transparent; box-shadow: 0 0 0 1.5px var(--magenta), var(--shadow-lift); }
+  &:focus-within { border-color: oklch(0.16 0.025 300 / 0.35); }
 }
 @keyframes slide-brand { 0% { background-position: 0% 0; } 100% { background-position: 200% 0; } }
 @utility skeleton-sheen-brand { background-size: 200% 100%; animation: slide-brand 2.4s linear infinite; }
+
+/* Fluid motion system */
+@keyframes word-in { from { opacity: 0; transform: translateY(0.45em); filter: blur(8px); } to { opacity: 1; transform: none; filter: blur(0); } }
+@utility animate-word { display: inline-block; animation: word-in 900ms cubic-bezier(.16,1,.3,1) both; }
+@utility ease-fluid { transition-timing-function: cubic-bezier(.16,1,.3,1); }
+@utility ink-hover {
+  position: relative; isolation: isolate; overflow: hidden;
+  &::before {
+    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: radial-gradient(220px circle at var(--mx, 50%) var(--my, 50%), oklch(0.16 0.025 300 / 0.06), transparent 70%);
+    opacity: 0; transition: opacity 500ms cubic-bezier(.16,1,.3,1);
+  }
+  &:hover::before { opacity: 1; }
+}
+@utility grain {
+  &::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .07; mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+}

@@ -59,7 +59,7 @@ export function DesignViewer({ design, versions, onClose }: { design: Design; ve
 
       <main className="min-h-0 flex-1 bg-canvas p-3 sm:p-6">
         {mode === "preview" ? (
-          <div className="mx-auto h-full overflow-hidden rounded-xl border bg-card shadow-soft transition-[max-width] duration-300" style={{ maxWidth: size.w }}>
+          <div key="preview" className="mx-auto h-full animate-rise overflow-hidden rounded-xl border bg-card shadow-soft transition-[max-width] duration-700 ease-fluid" style={{ maxWidth: size.w }}>
             <PreviewFrame key={version.id} code={version.code} width={size.w} height={size.h} interactive fit="width" />
           </div>
         ) : (
@@ -70,9 +70,10 @@ export function DesignViewer({ design, versions, onClose }: { design: Design; ve
       </main>
 
       <footer className="flex justify-center border-t bg-background py-3">
-        <div className="flex rounded-full border bg-card p-1 shadow-soft">
+        <div className="relative grid grid-cols-2 rounded-full border bg-card p-1 shadow-soft">
+          <span aria-hidden className="absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-primary transition-transform duration-500 ease-fluid" style={{ transform: mode === "code" ? "translateX(100%)" : "none" }} />
           {(["preview", "code"] as const).map((m) => (
-            <button key={m} onClick={() => setMode(m)} className={`rounded-full px-6 py-2 text-sm font-medium capitalize transition-colors ${mode === m ? "bg-ink text-primary-foreground shadow-brand" : "text-muted-foreground hover:text-foreground"}`}>{m}</button>
+            <button key={m} onClick={() => setMode(m)} className={`relative z-10 rounded-full px-7 py-2 text-sm font-medium capitalize transition-colors duration-500 ${mode === m ? "text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>{m}</button>
           ))}
         </div>
       </footer>
