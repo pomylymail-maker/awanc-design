@@ -34,6 +34,7 @@ export const generateDesign = createServerFn({ method: "POST" })
     try {
       const out = await generateDesignCode({
         prompt: data.prompt,
+        outputId: ot.id,
         outputLabel: ot.label,
         device: ot.device,
         viewport: `${size.w}x${size.h}px`,
@@ -47,7 +48,7 @@ export const generateDesign = createServerFn({ method: "POST" })
       const version = (last?.version ?? 0) + 1;
       const { error: vErr } = await supabase.from("design_versions").insert({
         design_id: design.id, version, prompt: data.prompt, code: out.code,
-        metadata: { mode: data.mode, outputType: design.output_type, device: ot.device },
+        metadata: JSON.parse(JSON.stringify({ mode: data.mode, outputType: design.output_type, device: ot.device, direction: out.direction })),
       });
       if (vErr) throw new Error(vErr.message);
       await supabase.from("designs").update({

@@ -68,7 +68,7 @@ DEVELOPER-GRADE CODE (senior engineers will read and copy this)
 - Structure: imports → design tokens (const C, const FONT) → data → small, well-named components (function Sidebar(), function MetricCard({ label, value, delta }) …) → export default function App() that composes them and owns top-level state.
 - Semantic HTML (header, nav, main, section, aside, footer, button vs a, table for tabular data), aria-label on icon-only buttons, alt text, labelled inputs.
 - Clean, consistent, idiomatic: no unused code, no commented-out code, no narration comments — at most short section headers. Keys on lists. No inline <script>, no document/window hacks beyond simple event listeners cleaned up in effects.
-- Size: as long as quality needs (typically 400–900 lines) — but complete; never truncate.
+- Size: as long as quality needs (typically 350–700 lines) — but complete; never truncate.
 
 CODE CONTRACT (strict)
 - Output exactly one line \`TITLE: <2-4 word design name>\` followed by ONE fenced \`\`\`jsx code block and nothing else.

@@ -38,7 +38,7 @@ function mapError(e: unknown): never {
     const body = anyE?.responseBody ? JSON.parse(anyE.responseBody) : null;
     msg = body?.message || body?.error?.message || msg;
   } catch {}
-  if (status === 402) msg = msg || "AI credits are used up. Add credits to keep generating.";
+  if (status === 402) msg = "Your AI credits are used up. Add credits to keep generating.";
   if (status === 429) msg = "Too many requests right now. Please retry in a moment.";
   throw new GatewayError(status, msg);
 }
@@ -189,7 +189,7 @@ async function artDirection(input: GenerateInput) {
   let task = brief(input);
   if (input.mode === "variation" && input.previousCode)
     task += `\n\nThis is a VARIATION. Create a direction that is clearly different from the existing one below — different layout composition, typography pairing, palette and signature — while serving the same product.\n\`\`\`jsx\n${input.previousCode.slice(0, 5000)}\n\`\`\``;
-  const text = await run([{ role: "user", content: withReferences(task, input.references) }], DIRECTION_PROMPT, "medium");
+  const text = await run([{ role: "user", content: withReferences(task, input.references) }], DIRECTION_PROMPT, "low");
   return { text: text.trim(), spec: parseDirection(text) };
 }
 
@@ -211,7 +211,7 @@ export async function generateDesignCode(input: GenerateInput) {
     task += `\n\nThis is a REFINEMENT of the existing design below. Apply the requested change thoroughly and with the same craft, keep the established direction and everything that wasn't asked to change, and return the full updated file.\n\n\`\`\`jsx\n${input.previousCode}\n\`\`\``;
 
   const messages: ModelMessage[] = [{ role: "user", content: withReferences(task, input.references) }];
-  let text = await run(messages, BUILD_PROMPT, input.mode === "refine" ? "medium" : "high");
+  let text = await run(messages, BUILD_PROMPT, "medium");
   let parsed = parseDesign(text);
 
   for (let attempt = 0; parsed.problem && attempt < 2; attempt++) {

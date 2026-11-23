@@ -63,7 +63,7 @@ async function pump() {
         stages.set(job.designId, s + 1);
         emit();
       }
-    }, 9000);
+    }, 25000);
     try {
       const res = await generateDesign({ data: job });
       if (!res.ok) toast.error(res.error);

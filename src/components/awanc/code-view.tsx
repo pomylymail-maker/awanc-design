@@ -17,7 +17,7 @@ export function CodeView({ files, onDownload }: { files: CodeFile[]; onDownload:
             <button key={f.name} onClick={() => setActive(i)} className={`rounded-md px-3 py-1.5 font-mono text-xs transition-colors ${i === active ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground"}`}>{f.name}</button>
           ))}
         </div>
-        <span className="hidden px-2 text-xs text-muted-foreground sm:inline">React 18 · JSX · Tailwind CSS</span>
+        <span className="hidden px-2 text-xs text-muted-foreground sm:inline">React 18 · Tailwind v4 · Vite</span>
         <Button size="sm" variant="ghost" onClick={() => { navigator.clipboard.writeText(file.content); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>
           {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}{copied ? "Copied" : "Copy"}
         </Button>
