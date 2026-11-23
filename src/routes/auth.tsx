@@ -2,7 +2,6 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
-import { LovableMark } from "@lovable.dev/cloud-auth-js/react";
 import { Button } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -53,7 +52,7 @@ function AuthPage() {
     if (mode === "up" && !res.data.session) setSent(true);
   }
 
-  async function oauth(p: "google" | "lovable") {
+  async function oauth(p: "google") {
     const r = await lovable.auth.signInWithOAuth(p, { redirect_uri: window.location.origin });
     if (r.error) toast.error(r.error.message ?? "Sign-in failed");
   }
@@ -72,7 +71,6 @@ function AuthPage() {
           <>
             <div className="mt-8 grid gap-2">
               <Button variant="outline" className="h-12 rounded-full border-foreground/10 bg-card/70 text-[14px] font-normal backdrop-blur-xl hover:bg-card" onClick={() => oauth("google")}><GoogleG />Continue with Google</Button>
-              <Button variant="outline" className="h-12 rounded-full border-foreground/10 bg-card/70 text-[14px] font-normal backdrop-blur-xl hover:bg-card" onClick={() => oauth("lovable")}><LovableMark className="size-[18px]" />Continue with Lovable</Button>
             </div>
             <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" />or<span className="h-px flex-1 bg-border" /></div>
             <form onSubmit={submit} className="grid gap-3">
