@@ -53,8 +53,7 @@ async function requeue(design: Design, qc: QueryClient, mode: "refine" | "variat
 export const retryDesign = (design: Design, qc: QueryClient) => requeue(design, qc, "refine");
 export const regenerateDesign = (design: Design, qc: QueryClient) => requeue(design, qc, "variation");
 
-export async function createVariation(design: Design, qc: QueryClient) {
-  const id = crypto.randomUUID();
+export async function createVariation(design: Design, qc: QueryClient, id: string = crypto.randomUUID()) {
   const now = new Date().toISOString();
   const row = {
     id, project_id: design.project_id, message_id: design.message_id, output_type: design.output_type,

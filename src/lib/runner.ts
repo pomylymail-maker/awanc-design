@@ -71,9 +71,10 @@ async function pump() {
       toast.error(e instanceof Error ? e.message : "Generation failed");
     } finally {
       clearInterval(t);
+      // Refresh first so screens never see a finished job with stale data in between.
+      await qc?.invalidateQueries({ queryKey: ["project", job.projectId] });
       stages.delete(job.designId);
       emit();
-      await qc?.invalidateQueries({ queryKey: ["project", job.projectId] });
       void qc?.invalidateQueries({ queryKey: ["projects"] });
       void qc?.invalidateQueries({ queryKey: ["library"] });
     }
