@@ -21,7 +21,7 @@ export function DesignCard({ design, version, stage, onOpen, large }: {
   const ready = !!version;
   const kind = skeletonKind(design.output_type, ot.device);
   const steps = STAGES;
-  const run = (fn: () => Promise<unknown>) => fn().catch((e) => toast.error(e?.message ?? "Something went wrong"));
+  const run = (fn: () => Promise<unknown>, ok?: string) => fn().then(() => ok && toast.success(ok)).catch((e) => toast.error(e?.message ?? "Something went wrong"));
 
   return (
     <article className="group relative animate-rise overflow-hidden rounded-2xl border bg-card shadow-soft transition-shadow hover:shadow-lift">
@@ -36,13 +36,13 @@ export function DesignCard({ design, version, stage, onOpen, large }: {
         <DropdownMenu>
           <DropdownMenuTrigger asChild><Button size="icon" variant="ghost" className="size-8" aria-label="More actions"><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48">
-            <DropdownMenuItem disabled={busy} onClick={() => run(() => regenerateDesign(design, qc))}><RotateCw />Regenerate</DropdownMenuItem>
-            <DropdownMenuItem disabled={!ready} onClick={() => run(() => createVariation(design, qc))}><Shuffle />Create variation</DropdownMenuItem>
-            <DropdownMenuItem onClick={() => run(() => patchDesign(design, { favorite: !design.favorite }, qc))}><Star />{design.favorite ? "Unfavorite" : "Favorite"}</DropdownMenuItem>
-            <DropdownMenuItem disabled={!ready} onClick={() => run(() => patchDesign(design, { saved: !design.saved }, qc))}><Bookmark />{design.saved ? "Unsave" : "Save"}</DropdownMenuItem>
+            <DropdownMenuItem disabled={busy} onClick={() => run(() => regenerateDesign(design, qc), "Making a fresh direction — open it to compare with the previous one")}><RotateCw />Regenerate</DropdownMenuItem>
+            <DropdownMenuItem disabled={!ready} onClick={() => run(() => createVariation(design, qc), "Variation started — it appears right next to this design")}><Shuffle />Create variation</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => run(() => patchDesign(design, { favorite: !design.favorite }, qc), design.favorite ? "Removed from favorites" : "Added to favorites")}><Star />{design.favorite ? "Unfavorite" : "Favorite"}</DropdownMenuItem>
+            <DropdownMenuItem disabled={!ready} onClick={() => run(() => patchDesign(design, { saved: !design.saved }, qc), design.saved ? "Removed from saved" : "Saved to your library")}><Bookmark />{design.saved ? "Unsave" : "Save"}</DropdownMenuItem>
             <DropdownMenuItem disabled={!ready} onClick={() => { navigator.clipboard.writeText(version!.code); toast.success("Code copied"); }}><Copy />Copy code</DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem className="text-destructive" onClick={() => run(() => deleteDesign(design, qc))}><Trash2 />Delete</DropdownMenuItem>
+            <DropdownMenuItem className="text-destructive" onClick={() => run(() => deleteDesign(design, qc), "Design deleted")}><Trash2 />Delete</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </header>
@@ -90,7 +90,7 @@ export function DesignCard({ design, version, stage, onOpen, large }: {
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-background/90 p-6 text-center">
             <AlertCircle className="size-5 text-destructive" />
             <p className="max-w-xs text-xs text-muted-foreground">{interrupted ? "Generation was interrupted." : design.error || "This design couldn't be generated."}</p>
-            <Button size="sm" variant="outline" onClick={(e) => { e.stopPropagation(); run(() => retryDesign(design, qc)); }}><RotateCw className="size-3.5" />Retry</Button>
+            <Button size="sm" variant="outline" onClick={(e) => { e.stopPropagation(); run(() => retryDesign(design, qc), "Trying again"); }}><RotateCw className="size-3.5" />Retry</Button>
           </div>
         )}
       </div>

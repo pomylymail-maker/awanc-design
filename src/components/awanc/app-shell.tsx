@@ -46,6 +46,7 @@ function SidebarBody({ onNavigate, onCollapse }: { onNavigate?: () => void; onCo
     const prev = qc.getQueryData<Project[]>(["projects"]);
     qc.setQueryData<Project[]>(["projects"], (l) => l?.map((x) => (x.id === target.id ? { ...x, title } : x)));
     setRenaming(null);
+    toast.success("Project renamed");
     const { error } = await supabase.from("projects").update({ title }).eq("id", target.id);
     if (error) { qc.setQueryData(["projects"], prev); toast.error(error.message); return; }
     void qc.invalidateQueries({ queryKey: ["projects"] });
@@ -55,6 +56,7 @@ function SidebarBody({ onNavigate, onCollapse }: { onNavigate?: () => void; onCo
     const prev = qc.getQueryData<Project[]>(["projects"]);
     qc.setQueryData<Project[]>(["projects"], (l) => l?.filter((x) => x.id !== p.id));
     if (params.projectId === p.id) navigate({ to: "/studio" });
+    toast.success("Project deleted");
     const { error } = await supabase.from("projects").delete().eq("id", p.id);
     if (error) { qc.setQueryData(["projects"], prev); toast.error(error.message); return; }
     void qc.invalidateQueries({ queryKey: ["projects"] });
@@ -63,6 +65,7 @@ function SidebarBody({ onNavigate, onCollapse }: { onNavigate?: () => void; onCo
     const prev = qc.getQueryData<NonNullable<typeof profile>>(["profile"]);
     if (prev) qc.setQueryData(["profile"], { ...prev, name: displayName || prev.name });
     setSettingsOpen(false);
+    toast.success("Profile updated");
     const { error } = await supabase.from("profiles").update({ display_name: displayName }).eq("id", profile!.id);
     if (error) { if (prev) qc.setQueryData(["profile"], prev); toast.error(error.message); return; }
     void qc.invalidateQueries({ queryKey: ["profile"] });
