@@ -1,14 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { X, Monitor, Tablet, Smartphone, RotateCw, Download, Bookmark, Shuffle } from "lucide-react";
+import { X, Monitor, Tablet, Smartphone, RotateCw, Download, Bookmark, Shuffle, ArrowUp } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PreviewFrame } from "./preview-frame";
 import { CodeView } from "./code-view";
-import { DEVICE_SIZES, outputType, type Device } from "@/lib/output-types";
+import { DEVICE_SIZES, STAGES, outputType, type Device } from "@/lib/output-types";
+import { useRunnerStages } from "@/lib/runner";
 import type { Design, Version } from "@/lib/project-data";
-import { createVariation, patchDesign, regenerateDesign } from "@/lib/actions";
+import { createVariation, patchDesign, refineDesign, regenerateDesign } from "@/lib/actions";
 import { downloadZip, filesFor } from "@/lib/export";
 
 export function DesignViewer({ design, versions, onClose }: { design: Design; versions: Version[]; onClose: () => void }) {
@@ -18,6 +19,21 @@ export function DesignViewer({ design, versions, onClose }: { design: Design; ve
   const sorted = [...versions].sort((a, b) => b.version - a.version);
   const version = versions.find((v) => v.version === design.current_version) ?? sorted[0];
   const size = DEVICE_SIZES[device];
+  const stage = useRunnerStages().get(design.id);
+  const working = stage !== undefined;
+  const [ask, setAsk] = useState("");
+  const input = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => { const el = input.current; if (el) { el.style.height = "auto"; el.style.height = Math.min(el.scrollHeight, 140) + "px"; } }, [ask]);
+
+  async function sendChange() {
+    const prompt = ask.trim();
+    if (!prompt || working) return;
+    setAsk("");
+    setMode("preview");
+    try { await refineDesign(design, prompt, qc); }
+    catch (e) { setAsk(prompt); toast.error(e instanceof Error ? e.message : "Couldn't start the change"); }
+  }
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -57,11 +73,19 @@ export function DesignViewer({ design, versions, onClose }: { design: Design; ve
         </div>
       </header>
 
-      <main className="min-h-0 flex-1 bg-canvas p-3 sm:p-6">
-        {mode === "preview" ? (
-          <div key="preview" className="mx-auto h-full animate-rise overflow-hidden rounded-xl border bg-card shadow-soft transition-[max-width] duration-700 ease-fluid" style={{ maxWidth: size.w }}>
-            <PreviewFrame key={version.id} code={version.code} width={size.w} height={size.h} interactive fit="width" />
+      <main className="relative min-h-0 flex-1 bg-canvas p-3 sm:p-6">
+        {working && (
+          <div className="pointer-events-none absolute inset-x-0 top-5 z-10 flex justify-center sm:top-8">
+            <div className="flex animate-rise items-center gap-2 rounded-full border bg-card/90 px-4 py-2 text-xs text-muted-foreground shadow-soft backdrop-blur-md">
+              <span className="size-1.5 rounded-full bg-foreground/60 animate-breathe" />
+              <span key={stage} className="animate-word">{stage === -1 ? "Queued — applying your change next" : `${STAGES[stage] ?? "Finalizing preview"}…`}</span>
+            </div>
           </div>
+        )}
+        {mode === "preview" ? (
+          <div key="preview" className={`h-full animate-rise transition-opacity duration-300 ${working ? "opacity-60" : ""}`}><div className="mx-auto h-full overflow-hidden rounded-xl border bg-card shadow-soft transition-[max-width] duration-700 ease-fluid" style={{ maxWidth: size.w }}>
+            <PreviewFrame key={version.id} code={version.code} width={size.w} height={size.h} interactive fit="width" />
+          </div></div>
         ) : (
           <div className="mx-auto h-full max-w-5xl">
             <CodeView files={filesFor(version.code, design.title)} onDownload={() => run(() => downloadZip(version.code, design.title))} />
@@ -69,7 +93,20 @@ export function DesignViewer({ design, versions, onClose }: { design: Design; ve
         )}
       </main>
 
-      <footer className="flex justify-center border-t bg-background py-3">
+      <footer className="flex flex-col items-center gap-2.5 border-t bg-background px-3 py-3">
+        <div className="flex w-full max-w-2xl items-end gap-1.5 rounded-[22px] border bg-card py-1.5 pl-4 pr-1.5 shadow-soft transition-shadow focus-within:shadow-lift">
+          <textarea
+            ref={input}
+            value={ask}
+            rows={1}
+            onChange={(e) => setAsk(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void sendChange(); } }}
+            placeholder={working ? "Applying your change…" : `Tell Awanc what to change in ${design.title}…`}
+            aria-label="Describe a change to this design"
+            className="min-h-9 flex-1 resize-none bg-transparent py-2 text-sm outline-none placeholder:text-muted-foreground"
+          />
+          <Button size="icon" variant="brand" className="size-9 shrink-0 rounded-full" disabled={!ask.trim() || working} onClick={() => void sendChange()} aria-label="Apply change"><ArrowUp className="size-4" /></Button>
+        </div>
         <div className="relative grid grid-cols-2 rounded-full border bg-card p-1 shadow-soft">
           <span aria-hidden className="absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-primary transition-transform duration-300 ease-fluid" style={{ transform: mode === "code" ? "translateX(100%)" : "none" }} />
           {(["preview", "code"] as const).map((m) => (

@@ -89,3 +89,27 @@ export async function deleteDesign(design: Design, qc: QueryClient) {
   if (error) { undo(); throw error; }
   void qc.invalidateQueries({ queryKey: ["project", design.project_id] });
 }
+
+/** Follow-up from the enlarged view: changes only this design, keeping the rest as they are. */
+export async function refineDesign(design: Design, prompt: string, qc: QueryClient) {
+  const undo = optimistic(qc, design, (list) => list.map((d) => (d.id === design.id ? { ...d, status: "queued", error: null } : d)));
+  markQueued([design.id]);
+  try {
+    const [c, mRes, upd] = await Promise.all([
+      contextFor(design),
+      supabase.from("messages").insert([
+        { project_id: design.project_id, role: "user", content: prompt, settings: {}, attachments: [] },
+        { project_id: design.project_id, role: "assistant", created_at: new Date(Date.now() + 5).toISOString(), content: `Refining ${design.title}. Other designs stay as they are.` },
+      ]),
+      supabase.from("designs").update({ status: "queued", error: null }).eq("id", design.id),
+    ]);
+    if (mRes.error) throw mRes.error;
+    if (upd.error) throw upd.error;
+    enqueue([{ designId: design.id, projectId: design.project_id, mode: design.current_version ? "refine" : "new", baseVersion: design.current_version || null, ...c, prompt, history: [...c.history, c.prompt].slice(-6) }]);
+    void qc.invalidateQueries({ queryKey: ["project", design.project_id] });
+  } catch (e) {
+    unmarkQueued([design.id]);
+    undo();
+    throw e;
+  }
+}

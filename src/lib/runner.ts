@@ -75,6 +75,7 @@ async function pump() {
       emit();
       await qc?.invalidateQueries({ queryKey: ["project", job.projectId] });
       void qc?.invalidateQueries({ queryKey: ["projects"] });
+      void qc?.invalidateQueries({ queryKey: ["library"] });
     }
   }
   running = false;
