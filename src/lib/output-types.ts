@@ -55,3 +55,27 @@ export const STAGES = [
   "Building interface",
   "Finalizing preview",
 ] as const;
+
+/** Rules for guessing the design format from the prompt when no format pill is chosen. Order matters: focused elements beat full interfaces. */
+const INFER_RULES: [OutputTypeId, RegExp][] = [
+  ["buttons", /\b(buttons?|cta|call[- ]to[- ]action)\b/i],
+  ["animations", /\b(animat\w*|micro[- ]?interactions?|motion|transitions?|loader|spinner|loading effect)\b/i],
+  ["components", /\b(components?|cards?|modals?|dialogs?|dropdowns?|navbar|menus?|forms?|inputs?|toggles?|switch(es)?|tabs|tooltips?|badges?|toasts?|pricing table)\b/i],
+  ["admin", /\badmin\b/i],
+  ["dashboard", /\bdashboards?\b/i],
+  ["ecommerce", /\b(e-?commerce|store|storefront|shop)\b/i],
+  ["landing", /\blanding\b/i],
+  ["portfolio", /\bportfolio\b/i],
+  ["saas", /\bsaas\b/i],
+  ["tablet", /\b(tablet|ipad)\b/i],
+  ["app", /\b(app|mobile|ios|android|iphone)\b/i],
+  ["webapp", /\bweb ?app(lication)?\b/i],
+];
+
+/** Picks one format from the prompt wording; falls back to a website. */
+export function inferOutputTypes(prompt: string): OutputTypeId[] {
+  // "web app" should win over plain "app"
+  if (/\bweb ?app(lication)?\b/i.test(prompt)) return ["webapp"];
+  for (const [id, re] of INFER_RULES) if (re.test(prompt)) return [id];
+  return ["website"];
+}

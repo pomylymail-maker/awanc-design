@@ -6,7 +6,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
-import { OUTPUT_TYPES, QUICK_OUTPUT_TYPES, outputType, type GenSettings, type OutputTypeId } from "@/lib/output-types";
+import { OUTPUT_TYPES, QUICK_OUTPUT_TYPES, outputType, type GenSettings, type OutputTypeId, inferOutputTypes } from "@/lib/output-types";
 import { toast } from "sonner";
 
 const QUICK: readonly OutputTypeId[] = QUICK_OUTPUT_TYPES;
@@ -36,7 +36,7 @@ export function Composer({ onSubmit, busy, seed, hasDesigns, settings, setSettin
   busy: boolean; seed: string; hasDesigns: boolean; settings: GenSettings; setSettings: (s: GenSettings) => void;
 }) {
   const [text, setText] = useState("");
-  const [types, setTypes] = useState<OutputTypeId[]>(["website"]);
+  const [types, setTypes] = useState<OutputTypeId[]>([]);
   const [refs, setRefs] = useState<string[]>([]);
   const ta = useRef<HTMLTextAreaElement>(null);
   const file = useRef<HTMLInputElement>(null);
@@ -50,10 +50,9 @@ export function Composer({ onSubmit, busy, seed, hasDesigns, settings, setSettin
 
   async function send() {
     if (!text.trim() || busy) return;
-    if (!types.length && !hasDesigns) { toast.error("Pick at least one output type"); return; }
     const sent = { text, refs };
     setText(""); setRefs([]);
-    const ok = await onSubmit({ prompt: sent.text.trim(), types, references: sent.refs });
+    const ok = await onSubmit({ prompt: sent.text.trim(), types: types.length || hasDesigns ? types : inferOutputTypes(sent.text), references: sent.refs });
     if (!ok) { setText(sent.text); setRefs(sent.refs); }
     ta.current?.focus();
   }

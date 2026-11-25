@@ -4,7 +4,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { projectQuery, versionFor, type Design } from "@/lib/project-data";
-import { DEFAULT_SETTINGS, outputType, type GenSettings, type OutputTypeId } from "@/lib/output-types";
+import { DEFAULT_SETTINGS, outputType, type GenSettings, type OutputTypeId, inferOutputTypes } from "@/lib/output-types";
 import { enqueue, useRunnerStages } from "@/lib/runner";
 import { routeRefinement } from "@/lib/designs.functions";
 import { Composer } from "./composer";
@@ -49,7 +49,7 @@ export function Workspace({ projectId }: { projectId: string | null }) {
 
   async function submit({ prompt, types, references }: { prompt: string; types: OutputTypeId[]; references: string[] }) {
     setBusy(true);
-    setPending({ prompt, types, references, refine: designs.length > 0 });
+    setPending({ prompt, types: types.length ? types : inferOutputTypes(prompt), references, refine: designs.length > 0 });
     try {
       const history = messages.filter((m) => m.role === "user").map((m) => m.content).slice(-6);
       const s = settings as unknown as Record<string, string>;
@@ -76,7 +76,7 @@ export function Workspace({ projectId }: { projectId: string | null }) {
         }
       }
 
-      if (!types.length) { toast.error("Pick at least one output type for new designs"); return false; }
+      if (!types.length) types = inferOutputTypes(prompt);
 
       // IDs are made here so the rows can be written back-to-back without waiting on each reply.
       const isNew = !projectId;
@@ -182,7 +182,7 @@ export function Workspace({ projectId }: { projectId: string | null }) {
       <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-background via-background/95 to-transparent px-3 pb-4 pt-10 sm:px-8 sm:pb-6">
         <div className="pointer-events-auto mx-auto max-w-3xl">
           <Composer onSubmit={submit} busy={busy} seed={seed} hasDesigns={designs.length > 0} settings={settings} setSettings={setSettings} />
-          <p className="mt-2 text-center text-[11px] text-muted-foreground">Each selected format becomes its own design. Follow-ups refine only the designs you mention.</p>
+          <p className="mt-2 text-center text-[11px] text-muted-foreground">Pick formats, or just describe it and we\u2019ll choose. Follow-ups refine only the designs you mention.</p>
         </div>
       </div>
       {openDesign && <DesignViewer design={openDesign} versions={versions.filter((v) => v.design_id === openDesign.id)} onClose={() => setOpen(null)} />}
