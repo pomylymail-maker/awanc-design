@@ -29,9 +29,8 @@ const GoogleG = () => (
 
 function AuthPage() {
   const navigate = useNavigate();
-  const [mode, setMode] = useState<"in" | "up">("in");
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
 
@@ -44,12 +43,17 @@ function AuthPage() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
-    const res = mode === "in"
-      ? await supabase.auth.signInWithPassword({ email, password })
-      : await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } });
+    if (!sent) {
+      const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: window.location.origin } });
+      setBusy(false);
+      if (error) { toast.error(error.message); return; }
+      setSent(true);
+      toast.success("Code sent. Check your inbox.");
+      return;
+    }
+    const { error } = await supabase.auth.verifyOtp({ email, token: code.trim(), type: "email" });
     setBusy(false);
-    if (res.error) { toast.error(res.error.message); return; }
-    if (mode === "up" && !res.data.session) setSent(true);
+    if (error) toast.error(error.message);
   }
 
   async function oauth(p: "google") {
@@ -64,25 +68,24 @@ function AuthPage() {
       <div className="relative w-full max-w-sm animate-rise">
         <AwancWordmark />
         <h1 className="mt-10 text-4xl font-medium tracking-[-0.03em]"><FluidWords text="Exceptional" /><span className="animate-word font-display text-[1.12em] font-normal italic text-brand pr-1" style={{ animationDelay: "90ms" }}>design.</span><br /><FluidWords text="Just ask." delay={200} /></h1>
-        <p className="mt-3 text-sm text-muted-foreground">{mode === "in" ? "Sign in to your studio." : "Create your studio account."}</p>
-        {sent ? (
-          <p className="mt-8 text-sm leading-relaxed">Check your inbox to confirm <b>{email}</b>, then come back to sign in.</p>
-        ) : (
-          <>
-            <div className="mt-8 grid gap-2">
+        <p className="mt-3 text-sm text-muted-foreground">{sent ? <>Enter the code we sent to <b className="text-foreground">{email}</b>.</> : "Sign in or create your studio with just your email."}</p>
+        <>
+            {!sent && <><div className="mt-8 grid gap-2">
               <Button variant="outline" className="h-12 rounded-full border-foreground/10 bg-card/70 text-[14px] font-normal backdrop-blur-xl hover:bg-card" onClick={() => oauth("google")}><GoogleG />Continue with Google</Button>
             </div>
-            <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" />or<span className="h-px flex-1 bg-border" /></div>
-            <form onSubmit={submit} className="grid gap-3">
-              <Input className="h-12 rounded-full border-foreground/10 bg-card/70 px-5 backdrop-blur-xl" type="email" required placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
-              <Input className="h-12 rounded-full border-foreground/10 bg-card/70 px-5 backdrop-blur-xl" type="password" required minLength={6} placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} />
-              <Button variant="brand" className="group h-12 rounded-full text-[14px]" disabled={busy}>{busy ? "One moment…" : mode === "in" ? "Sign in" : "Create account"}<ArrowRight className="transition-transform duration-500 ease-fluid group-hover:translate-x-1" /></Button>
+            <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" />or<span className="h-px flex-1 bg-border" /></div></>}
+            <form onSubmit={submit} className={sent ? "mt-8 grid gap-3" : "grid gap-3"}>
+              {sent ? (
+                <Input className="h-12 rounded-full border-foreground/10 bg-card/70 px-5 text-center font-mono text-lg tracking-[0.4em] backdrop-blur-xl" inputMode="numeric" autoComplete="one-time-code" autoFocus required minLength={6} maxLength={8} placeholder="••••••" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} />
+              ) : (
+                <Input className="h-12 rounded-full border-foreground/10 bg-card/70 px-5 backdrop-blur-xl" type="email" required placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
+              )}
+              <Button variant="brand" className="group h-12 rounded-full text-[14px]" disabled={busy}>{busy ? "One moment…" : sent ? "Verify & continue" : "Email me a code"}<ArrowRight className="transition-transform duration-500 ease-fluid group-hover:translate-x-1" /></Button>
             </form>
-            <button className="mt-5 rounded-full px-3 py-1.5 text-sm text-muted-foreground underline-offset-4 transition-colors duration-300 hover:text-foreground hover:underline" onClick={() => setMode(mode === "in" ? "up" : "in")}>
-              {mode === "in" ? "New to Awanc? Create an account" : "Already have an account? Sign in"}
+            <button className="mt-5 rounded-full px-3 py-1.5 text-sm text-muted-foreground underline-offset-4 transition-colors duration-300 hover:text-foreground hover:underline" onClick={() => { setSent(false); setCode(""); }} hidden={!sent}>
+              Use a different email
             </button>
           </>
-        )}
       </div>
     </main>
   );
