@@ -47,7 +47,7 @@ function AuthPage() {
     if (!sent) {
       const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: window.location.origin } });
       setBusy(false);
-      if (error) { toast.error(error.message); return; }
+      if (error) { toast.error(/database error|signups/i.test(error.message) ? "New signups are closed right now." : error.message); return; }
       setSent(true);
       toast.success("Code sent. Check your inbox.");
       return;

@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Search, Bookmark, Star, Settings, PanelLeft, Menu, MoreHorizontal, Pencil, Trash2, LogOut } from "lucide-react";
+import { Plus, Search, Bookmark, Star, Settings, PanelLeft, Menu, MoreHorizontal, Pencil, Trash2, LogOut, Shield } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { projectsQuery, type Project } from "@/lib/project-data";
@@ -36,6 +36,14 @@ function SidebarBody({ onNavigate, onCollapse }: { onNavigate?: () => void; onCo
   const [renaming, setRenaming] = useState<Project | null>(null);
   const [name, setName] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const { data: isAdmin } = useQuery({
+    queryKey: ["is-admin"],
+    queryFn: async () => {
+      const { data: s } = await supabase.auth.getSession();
+      if (!s.session) return false;
+      return !!(await supabase.rpc("has_role", { _user_id: s.session.user.id, _role: "admin" })).data;
+    },
+  });
   const [displayName, setDisplayName] = useState("");
   const list = projects.filter((p) => p.title.toLowerCase().includes(q.toLowerCase()));
 
@@ -119,6 +127,7 @@ function SidebarBody({ onNavigate, onCollapse }: { onNavigate?: () => void; onCo
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-56">
             <DropdownMenuItem onClick={() => { setDisplayName(profile?.name ?? ""); setSettingsOpen(true); }}><Settings />Settings</DropdownMenuItem>
+            {isAdmin && <DropdownMenuItem asChild><Link to="/admin" onClick={onNavigate}><Shield />Admin</Link></DropdownMenuItem>}
             <DropdownMenuItem onClick={signOut}><LogOut />Sign out</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
