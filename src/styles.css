@@ -81,6 +81,7 @@
   --color-crimson: var(--crimson);
   --color-ember: var(--ember);
   --color-gold: var(--gold);
+  --color-gold-deep: var(--gold-deep);
   --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Instrument Serif", ui-serif, Georgia, serif;
   --font-mono: "Geist Mono", ui-monospace, monospace;
@@ -95,6 +96,8 @@
   --crimson: oklch(0.58 0.21 13);
   --ember: oklch(0.7 0.2 48);
   --gold: oklch(0.88 0.18 92);
+  /* Deeper gold for text on light surfaces (the logo gold alone is too pale to read) */
+  --gold-deep: oklch(0.63 0.14 82);
 
   --background: oklch(0.987 0.004 310);
   --foreground: var(--obsidian);
@@ -232,6 +235,26 @@
 /* Fluid motion system */
 @keyframes word-in { from { opacity: 0; transform: translateY(0.45em); filter: blur(8px); } to { opacity: 1; transform: none; filter: blur(0); } }
 @utility animate-word { display: inline-block; animation: word-in 900ms cubic-bezier(.16,1,.3,1) both; }
+
+/* Rotating headline word: each word arrives with its own motion, no glow anywhere */
+@keyframes rw-ink { from { opacity: 0; transform: translateY(.42em); filter: blur(10px); } to { opacity: 1; transform: none; filter: blur(0); } }
+@keyframes rw-mask { from { clip-path: inset(-.25em 100% -.25em 0); } to { clip-path: inset(-.25em -.25em -.25em 0); } }
+@keyframes rw-letter { from { opacity: 0; transform: translateY(.6em) rotate(8deg); filter: blur(5px); } to { opacity: 1; transform: none; filter: blur(0); } }
+@keyframes rw-roll { 0% { opacity: 0; transform: perspective(520px) rotateX(76deg); } 55% { opacity: 1; } 100% { opacity: 1; transform: perspective(520px) rotateX(0deg); } }
+@keyframes rw-bloom { from { opacity: 0; transform: scale(.66) translateY(.12em); filter: blur(9px); } to { opacity: 1; transform: none; filter: blur(0); } }
+@keyframes rw-type { from { opacity: 0; transform: translateX(-.14em); } to { opacity: 1; transform: none; } }
+@keyframes rw-tilt { from { opacity: 0; transform: rotate(-9deg) translateY(.34em) scale(.9); filter: blur(4px); } to { opacity: 1; transform: none; filter: blur(0); } }
+@keyframes rw-wipe { from { clip-path: inset(-.25em 50% -.25em 50%); opacity: .2; } to { clip-path: inset(-.25em -.25em -.25em -.25em); opacity: 1; } }
+@keyframes rw-out { to { opacity: 0; transform: translateX(-.22em) scale(.96); } }
+@utility rw-ink { display: inline-block; animation: rw-ink 780ms cubic-bezier(.16,1,.3,1) both; }
+@utility rw-mask { display: inline-block; animation: rw-mask 720ms cubic-bezier(.76,0,.24,1) both; }
+@utility rw-letter { display: inline-block; animation: rw-letter 640ms cubic-bezier(.16,1,.3,1) both; }
+@utility rw-roll { display: inline-block; transform-origin: 50% 100%; animation: rw-roll 860ms cubic-bezier(.16,1,.3,1) both; }
+@utility rw-bloom { display: inline-block; animation: rw-bloom 880ms cubic-bezier(.16,1,.3,1) both; }
+@utility rw-type { display: inline-block; animation: rw-type 240ms linear both; }
+@utility rw-tilt { display: inline-block; animation: rw-tilt 820ms cubic-bezier(.16,1,.3,1) both; }
+@utility rw-wipe { display: inline-block; animation: rw-wipe 840ms cubic-bezier(.62,.02,.2,1) both; }
+@utility rw-out { animation: rw-out 360ms cubic-bezier(.55,0,.85,.4) forwards; }
 @utility ease-fluid { transition-timing-function: cubic-bezier(.16,1,.3,1); }
 @utility ink-hover {
   position: relative; isolation: isolate; overflow: hidden;
