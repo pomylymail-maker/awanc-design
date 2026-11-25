@@ -69,7 +69,7 @@ function AuthPage() {
       <div className="relative w-full max-w-sm animate-rise">
         <AwancWordmark />
         <h1 className="mt-10 text-4xl font-medium tracking-[-0.03em]"><span className="sr-only">Exceptional</span><RotatingWord />{"\u00a0"}<span className="animate-word font-display text-[1.12em] font-normal italic text-brand pr-1" style={{ animationDelay: "90ms" }}>design.</span><br /><FluidWords text="Just ask." delay={200} /></h1>
-        <p className="mt-3 text-sm text-muted-foreground">{sent ? <>Enter the code we sent to <b className="text-foreground">{email}</b>.</> : "Sign in or create your studio with just your email."}</p>
+        {sent && <p className="mt-3 text-sm text-muted-foreground">Enter the code we sent to <b className="text-foreground">{email}</b>.</p>}
         <>
             {!sent && <><div className="mt-8 grid gap-2">
               <Button variant="outline" className="h-12 rounded-full border-foreground/10 bg-card/70 text-[14px] font-normal backdrop-blur-xl hover:bg-card" onClick={() => oauth("google")}><GoogleG />Continue with Google</Button>
