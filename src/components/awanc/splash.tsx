@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { LogoMark, UPPER_PATH_D, LOWER_PATH_D } from "./logo-mark";
+import { morphLogoToWord } from "./splash-morph";
 
 /**
  * Opening splash: a full-screen fluid of the logo's colours condenses into the two ribbons,
- * hands off to the crisp logo, the ribbons glide apart, and the page is revealed.
+ * hands off to the crisp logo, which flows into “designs” before revealing the page.
  * Plays once per browser session (see the inline head script in __root).
  */
 export const SPLASH_KEY = "awanc-splash-seen";
@@ -32,8 +33,8 @@ const PLUMES: Plume[] = [
 ];
 
 const VB_W = 560, VB_CX = 280, VB_CY = 220;
-const FLOW_HOLD_MS = 480, CONDENSE_DURATION_MS = 1480, HANDOFF_START_MS = 1780, HANDOFF_END_MS = 2280, EXIT_START_MS = 2320;
-const EXIT_DURATION_MS = 880, REVEAL_MS = 600;
+const FLOW_HOLD_MS = 480, CONDENSE_DURATION_MS = 1480, HANDOFF_START_MS = 1780, HANDOFF_END_MS = 2280, MORPH_START_MS = 2400;
+const REVEAL_MS = 600;
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const easeInOutQuart = (t: number) => (t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2);
@@ -44,6 +45,7 @@ export function Splash() {
   const [phase, setPhase] = useState<"waiting" | "playing" | "revealing" | "done">("waiting");
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
+  const wordRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     let seen = false;
@@ -53,10 +55,12 @@ export function Splash() {
 
     const canvas = canvasRef.current;
     const svgEl = svgRef.current;
-    if (!canvas || !svgEl) { setPhase("done"); return; }
+    const word = wordRef.current;
+    if (!canvas || !svgEl || !word) { setPhase("done"); return; }
 
     const timers: number[] = [];
     let rafId: number | null = null;
+    let stopMorph: (() => void) | undefined;
     const finish = (exitAt: number) => {
       timers.push(window.setTimeout(() => setPhase("revealing"), exitAt));
       timers.push(window.setTimeout(() => setPhase("done"), exitAt + REVEAL_MS));
@@ -65,7 +69,11 @@ export function Splash() {
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
       svgEl.classList.add("is-settled");
       canvas.style.opacity = "0";
-      finish(900);
+      timers.push(window.setTimeout(() => {
+        svgEl.classList.add("is-morphing");
+        word.classList.add("is-ready");
+      }, 400));
+      finish(1000);
       return () => timers.forEach(clearTimeout);
     }
 
@@ -75,7 +83,7 @@ export function Splash() {
     const maskCanvas = document.createElement("canvas");
     const maskCtx = maskCanvas.getContext("2d");
     if (!ctx || !fluidCtx || !maskCtx) {
-      svgEl.classList.add("is-settled");
+      word.classList.add("is-ready");
       finish(1200);
       return () => timers.forEach(clearTimeout);
     }
@@ -85,17 +93,19 @@ export function Splash() {
     let width = 0, height = 0, dpr = 1, startTime = 0, handoffTriggered = false;
 
     function resize() {
+      if (!canvas) return;
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       width = window.innerWidth;
       height = window.innerHeight;
-      [canvas!, fluidCanvas, maskCanvas].forEach((c) => {
+      [canvas, fluidCanvas, maskCanvas].forEach((c) => {
         c.width = Math.max(1, Math.floor(width * dpr));
         c.height = Math.max(1, Math.floor(height * dpr));
       });
     }
 
     function drawFluidField(tSec: number, convergeP: number, logoRect: DOMRect, logoScale: number) {
-      const f = fluidCtx!;
+      const f = fluidCtx;
+      if (!f) return;
       const maxDim = Math.max(width, height);
       f.setTransform(dpr, 0, 0, dpr, 0, 0);
       f.globalCompositeOperation = "source-over";
@@ -135,7 +145,8 @@ export function Splash() {
     }
 
     function drawContractingMask(condenseP: number, logoRect: DOMRect, logoScale: number) {
-      const m = maskCtx!;
+      const m = maskCtx;
+      if (!m) return;
       const centerX = logoRect.left + VB_CX * logoScale;
       const centerY = logoRect.top + VB_CY * logoScale;
       const diag = Math.hypot(width, height);
@@ -163,9 +174,10 @@ export function Splash() {
     }
 
     function renderFrame(now: number) {
+      if (!svgEl || !canvas || !ctx || !fluidCtx || !word) return;
       const elapsed = now - startTime;
       const tSec = elapsed / 1000;
-      const logoRect = svgEl!.getBoundingClientRect();
+      const logoRect = svgEl.getBoundingClientRect();
       const logoScale = logoRect.width / VB_W;
       const rawCondense = clamp01((elapsed - FLOW_HOLD_MS) / CONDENSE_DURATION_MS);
       const convergeP = easeInOutQuart(rawCondense);
@@ -173,28 +185,29 @@ export function Splash() {
       drawFluidField(tSec, convergeP, logoRect, logoScale);
       drawContractingMask(rawCondense, logoRect, logoScale);
 
-      ctx!.setTransform(1, 0, 0, 1, 0, 0);
-      ctx!.clearRect(0, 0, canvas!.width, canvas!.height);
-      fluidCtx!.setTransform(1, 0, 0, 1, 0, 0);
-      fluidCtx!.globalCompositeOperation = "destination-in";
-      fluidCtx!.drawImage(maskCanvas, 0, 0);
-      fluidCtx!.globalCompositeOperation = "source-over";
-      ctx!.drawImage(fluidCanvas, 0, 0);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      fluidCtx.setTransform(1, 0, 0, 1, 0, 0);
+      fluidCtx.globalCompositeOperation = "destination-in";
+      fluidCtx.drawImage(maskCanvas, 0, 0);
+      fluidCtx.globalCompositeOperation = "source-over";
+      ctx.drawImage(fluidCanvas, 0, 0);
 
       if (elapsed >= HANDOFF_START_MS) {
         if (!handoffTriggered) {
           handoffTriggered = true;
-          svgEl!.classList.add("is-settled");
-          const remainingToExit = Math.max(0, EXIT_START_MS - elapsed);
-          timers.push(window.setTimeout(() => svgEl!.classList.add("is-exiting"), remainingToExit));
-          finish(remainingToExit + EXIT_DURATION_MS - 200);
+          svgEl.classList.add("is-settled");
+          const remainingToMorph = Math.max(0, MORPH_START_MS - elapsed);
+          timers.push(window.setTimeout(() => {
+            stopMorph = morphLogoToWord(canvas, svgEl, word, () => finish(650));
+          }, remainingToMorph));
         }
         const fadeP = clamp01((elapsed - HANDOFF_START_MS) / (HANDOFF_END_MS - HANDOFF_START_MS));
-        canvas!.style.opacity = String(1 - easeInOutQuart(fadeP));
+        canvas.style.opacity = String(1 - easeInOutQuart(fadeP));
       }
 
       if (elapsed < HANDOFF_END_MS + 40) rafId = requestAnimationFrame(renderFrame);
-      else { canvas!.style.opacity = "0"; rafId = null; }
+      else { canvas.style.opacity = "0"; rafId = null; }
     }
 
     const onResize = () => resize();
@@ -205,13 +218,14 @@ export function Splash() {
       startTime = performance.now();
       renderFrame(startTime);
     } catch {
-      svgEl.classList.add("is-settled");
+      word.classList.add("is-ready");
       finish(1200);
     }
     return () => {
       window.removeEventListener("resize", onResize);
       if (rafId !== null) cancelAnimationFrame(rafId);
       timers.forEach(clearTimeout);
+      stopMorph?.();
     };
   }, []);
 
@@ -220,6 +234,7 @@ export function Splash() {
   return (
     <div id="awanc-splash" aria-hidden className={`awanc-splash fixed inset-0 z-[200] flex items-center justify-center overflow-hidden p-8 select-none ${phase === "revealing" ? "is-revealing" : ""} ${phase === "waiting" ? "is-waiting" : ""}`}>
       <canvas ref={canvasRef} className="splash-canvas" />
+      <span ref={wordRef} className="splash-word">designs</span>
       <LogoMark ref={svgRef} className="splash-logo relative z-10 block h-auto w-52 max-w-[72vw] overflow-visible sm:w-64 md:w-72" />
     </div>
   );
