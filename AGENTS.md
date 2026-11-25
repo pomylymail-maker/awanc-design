@@ -36,3 +36,4 @@ use the editor.
 - Jobs run one at a time through the client queue in `src/lib/runner.ts`; each design's status and versions persist in `designs` / `design_versions`. Why: progressive, per-card results that survive navigation and reloads.
 - The opening splash lives in `src/components/awanc/splash.tsx` (mounted once in `__root`, skipped via a sessionStorage flag read by an inline head script); the shared logo SVG and the slow-load `LogoLoader` live in `logo-mark.tsx`. Why: one mark source for splash and loaders, first paint covered without replaying on reloads.
 - Route guards read the local session (`getSession`), not `getUser`. Why: avoids a network round trip on every navigation; RLS still enforces access server-side.
+- Enlarged viewers load the full project independently of library filters and derive version/progress slides through `viewer-slides.ts`. Why: unsaved variations and failed updates remain visible alongside previous designs.

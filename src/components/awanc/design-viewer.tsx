@@ -29,6 +29,7 @@ export function DesignViewer({ design, versions: initialVersions, onClose }: { d
   const track = useRef<HTMLDivElement>(null);
   const settle = useRef<number | undefined>(undefined);
   const placed = useRef(false);
+  const scrollTarget = useRef<number | null>(null);
   const actionLock = useRef(false);
   const size = DEVICE_SIZES[device];
 
@@ -51,7 +52,10 @@ export function DesignViewer({ design, versions: initialVersions, onClose }: { d
   const cur = slide?.design ?? design;
   const ver = slide?.kind === "version" ? slide.version : null;
   const busy = stages.has(cur.id);
-  useEffect(() => { if (slide && slide.key !== key) setKey(slide.key); }, [slide?.key, key]);
+  useEffect(() => {
+    const selectedId = key.split(":")[0];
+    if (slide && slide.key !== key && selectedId && !stages.has(selectedId)) setKey(slide.key);
+  }, [slide?.key, key, stages]);
 
   // Jump to a slide as soon as it exists (e.g. a variation that was just started).
   useEffect(() => {
@@ -63,7 +67,11 @@ export function DesignViewer({ design, versions: initialVersions, onClose }: { d
     const el = track.current;
     if (!el || !el.clientWidth) return;
     const left = idx * el.clientWidth;
-    if (Math.abs(el.scrollLeft - left) > 4) el.scrollTo({ left, behavior: placed.current && !window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "instant" });
+    if (Math.abs(el.scrollLeft - left) > 4) {
+      window.clearTimeout(settle.current);
+      scrollTarget.current = idx;
+      el.scrollTo({ left, behavior: placed.current && !window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "instant" });
+    }
     placed.current = true;
   }, [idx, mode, slides.length]);
 
@@ -80,6 +88,10 @@ export function DesignViewer({ design, versions: initialVersions, onClose }: { d
     settle.current = window.setTimeout(() => {
       const el = track.current;
       if (!el) return;
+      if (scrollTarget.current !== null) {
+        if (Math.abs(el.scrollLeft - scrollTarget.current * el.clientWidth) <= 4) scrollTarget.current = null;
+        return;
+      }
       const s = slides[Math.round(el.scrollLeft / el.clientWidth)];
       if (s && s.key !== slide?.key) setKey(s.key);
     }, 120);
@@ -149,9 +161,9 @@ export function DesignViewer({ design, versions: initialVersions, onClose }: { d
           ))}
         </div>
         <div className="flex items-center gap-1">
-          <Button size="sm" variant="ghost" disabled={busy || !!starting} onClick={regenerate}>{spin("regenerate", RotateCw)}<span className="hidden md:inline">{busy ? "Working…" : "Regenerate"}</span></Button>
-          <Button size="sm" variant="ghost" disabled={!ver || busy || !!starting} onClick={variation}>{spin("variation", Shuffle)}<span className="hidden md:inline">Variation</span></Button>
-          <Button size="sm" variant="ghost" disabled={!ver} onClick={() => ver && run(() => downloadZip(ver.code, cur.title), "Code downloaded")}><Download className="size-3.5" /><span className="hidden md:inline">Export</span></Button>
+          <Button size="sm" variant="ghost" aria-label="Regenerate" title="Regenerate" disabled={busy || !!starting} onClick={regenerate}>{spin("regenerate", RotateCw)}<span className="hidden md:inline">{busy ? "Working…" : "Regenerate"}</span></Button>
+          <Button size="sm" variant="ghost" aria-label="Variation" title="Create variation" disabled={!ver || busy || !!starting} onClick={variation}>{spin("variation", Shuffle)}<span className="hidden md:inline">Variation</span></Button>
+          <Button size="sm" variant="ghost" aria-label="Export" title="Export code" disabled={!ver} onClick={() => ver && run(() => downloadZip(ver.code, cur.title), "Code downloaded")}><Download className="size-3.5" /><span className="hidden md:inline">Export</span></Button>
           <Button size="sm" variant={cur.saved ? "secondary" : "brand"} onClick={() => run(() => patchDesign(cur, { saved: !cur.saved }, qc), cur.saved ? "Removed from saved" : "Saved")}>
             <Bookmark className={`size-3.5 ${cur.saved ? "fill-current" : ""}`} />{cur.saved ? "Saved" : "Save"}
           </Button>
@@ -233,9 +245,9 @@ export function DesignViewer({ design, versions: initialVersions, onClose }: { d
             rows={1}
             onChange={(e) => setAsk(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void sendChange(); } }}
-            placeholder={busy ? "Applying your change…" : `Tell Awanc what to change in ${cur.title}…`}
+            placeholder={busy ? "Applying your change…" : "Tell Awanc what to change…"}
             aria-label="Describe a change to this design"
-            className="min-h-9 flex-1 resize-none bg-transparent py-2 text-sm outline-none placeholder:text-muted-foreground"
+            className="min-h-9 min-w-0 flex-1 resize-none bg-transparent py-2 text-sm outline-none placeholder:text-muted-foreground"
           />
           <Button size="icon" variant="brand" className="size-9 shrink-0 rounded-full" disabled={!ask.trim() || busy || !!starting} onClick={() => void sendChange()} aria-label="Apply change">{starting === "refine" ? <ArrowUp className="size-4 animate-breathe" /> : <ArrowUp className="size-4" />}</Button>
         </div>
