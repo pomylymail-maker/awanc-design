@@ -1,5 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
-import { enqueue, markQueued, unmarkQueued } from "./runner";
+import { enqueue, isDesignBusy, markQueued, unmarkQueued } from "./runner";
 import type { Design, Version } from "./project-data";
 import type { Message } from "./project-data";
 import type { QueryClient } from "@tanstack/react-query";
@@ -35,6 +35,7 @@ async function contextFor(design: Design) {
 }
 
 async function requeue(design: Design, qc: QueryClient, mode: "refine" | "variation") {
+  if (isDesignBusy(design.id)) throw new Error("This design is already being updated");
   markQueued([design.id]);
   try {
     const [c, upd] = await Promise.all([
@@ -54,6 +55,7 @@ export const retryDesign = (design: Design, qc: QueryClient) => requeue(design, 
 export const regenerateDesign = (design: Design, qc: QueryClient) => requeue(design, qc, "variation");
 
 export async function createVariation(design: Design, qc: QueryClient, id: string = crypto.randomUUID()) {
+  if (isDesignBusy(design.id)) throw new Error("Wait for this design's update before starting another variation");
   const now = new Date().toISOString();
   const row = {
     id, project_id: design.project_id, message_id: design.message_id, output_type: design.output_type,
@@ -91,6 +93,7 @@ export async function deleteDesign(design: Design, qc: QueryClient) {
 
 /** Follow-up from the enlarged view: changes only this design, keeping the rest as they are. */
 export async function refineDesign(design: Design, prompt: string, qc: QueryClient) {
+  if (isDesignBusy(design.id)) throw new Error("This design is already being updated");
   const undo = optimistic(qc, design, (list) => list.map((d) => (d.id === design.id ? { ...d, status: "queued", error: null } : d)));
   markQueued([design.id]);
   try {

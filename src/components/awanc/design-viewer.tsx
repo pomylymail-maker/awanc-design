@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { X, Monitor, Tablet, Smartphone, RotateCw, Download, Bookmark, Shuffle, ArrowUp, ChevronLeft, ChevronRight, AlertCircle, Loader2 } from "lucide-react";
+import { X, Monitor, Tablet, Smartphone, RotateCw, Download, Bookmark, Shuffle, ArrowUp, ChevronLeft, ChevronRight, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { PreviewFrame } from "./preview-frame";
@@ -8,34 +8,12 @@ import { CodeView } from "./code-view";
 import { InterfaceSkeleton, skeletonKind } from "./skeletons";
 import { DEVICE_SIZES, STAGES, outputType, type Device } from "@/lib/output-types";
 import { projectQuery, type Design, type Version } from "@/lib/project-data";
+import { buildSlides } from "@/lib/viewer-slides";
 import { useRunnerStages } from "@/lib/runner";
 import { createVariation, patchDesign, refineDesign, regenerateDesign, retryDesign } from "@/lib/actions";
 import { downloadZip, filesFor } from "@/lib/export";
 
-type Slide =
-  | { key: string; kind: "version"; design: Design; version: Version }
-  | { key: string; kind: "pending"; design: Design; stage: number; label: string }
-  | { key: string; kind: "failed"; design: Design; message: string };
-
 const note = (msg: string) => toast(msg, { position: "top-center" });
-
-/** Every version of this design and its variations, in order, plus a live slide for anything still being made. */
-function buildSlides(family: Design[], versions: Version[], stages: Map<string, number>): Slide[] {
-  const out: Slide[] = [];
-  for (const d of family) {
-    const vs = versions.filter((v) => v.design_id === d.id).sort((a, b) => a.version - b.version);
-    for (const v of vs) out.push({ key: `${d.id}:v${v.version}`, kind: "version", design: d, version: v });
-    const st = stages.get(d.id);
-    if (st !== undefined) {
-      const label = vs.length ? "New version in the making" : d.title.endsWith("Variation") ? "Variation in the making" : "Design in the making";
-      out.push({ key: `${d.id}:pending`, kind: "pending", design: d, stage: st, label });
-    } else if (!vs.length || d.status === "queued" || d.status === "generating") {
-      const interrupted = d.status === "queued" || d.status === "generating";
-      out.push({ key: `${d.id}:failed`, kind: "failed", design: d, message: interrupted ? "This update was interrupted." : d.error || "This design couldn't be generated." });
-    }
-  }
-  return out;
-}
 
 export function DesignViewer({ design, versions: initialVersions, onClose }: { design: Design; versions: Version[]; onClose: () => void }) {
   const qc = useQueryClient();
@@ -51,6 +29,7 @@ export function DesignViewer({ design, versions: initialVersions, onClose }: { d
   const track = useRef<HTMLDivElement>(null);
   const settle = useRef<number | undefined>(undefined);
   const placed = useRef(false);
+  const actionLock = useRef(false);
   const size = DEVICE_SIZES[device];
 
   const slides = useMemo(() => {
@@ -72,6 +51,7 @@ export function DesignViewer({ design, versions: initialVersions, onClose }: { d
   const cur = slide?.design ?? design;
   const ver = slide?.kind === "version" ? slide.version : null;
   const busy = stages.has(cur.id);
+  useEffect(() => { if (slide && slide.key !== key) setKey(slide.key); }, [slide?.key, key]);
 
   // Jump to a slide as soon as it exists (e.g. a variation that was just started).
   useEffect(() => {
@@ -83,9 +63,17 @@ export function DesignViewer({ design, versions: initialVersions, onClose }: { d
     const el = track.current;
     if (!el || !el.clientWidth) return;
     const left = idx * el.clientWidth;
-    if (Math.abs(el.scrollLeft - left) > 4) el.scrollTo({ left, behavior: placed.current ? "smooth" : "instant" });
+    if (Math.abs(el.scrollLeft - left) > 4) el.scrollTo({ left, behavior: placed.current && !window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "instant" });
     placed.current = true;
   }, [idx, mode, slides.length]);
+
+  useEffect(() => {
+    const el = track.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => el.scrollTo({ left: idx * el.clientWidth, behavior: "instant" }));
+    observer.observe(el);
+    return () => { observer.disconnect(); window.clearTimeout(settle.current); };
+  }, [idx, mode]);
 
   function onScroll() {
     window.clearTimeout(settle.current);
@@ -116,13 +104,14 @@ export function DesignViewer({ design, versions: initialVersions, onClose }: { d
   const base = ver ? { ...cur, current_version: ver.version } : cur;
 
   async function start(name: string, target: string, fn: () => Promise<unknown>, msg: string) {
-    if (starting) return;
+    if (actionLock.current || busy) return;
+    actionLock.current = true;
     setStarting(name);
     setMode("preview");
     setWant(target);
     try { await fn(); note(msg); }
     catch (e) { setWant(null); toast.error(e instanceof Error ? e.message : "Something went wrong", { position: "top-center" }); throw e; }
-    finally { setStarting(null); }
+    finally { actionLock.current = false; setStarting(null); }
   }
 
   const regenerate = () => start("regenerate", `${cur.id}:pending`, () => regenerateDesign(base, qc), "Making a fresh direction — swipe back to see the previous one").catch(() => {});
@@ -140,7 +129,7 @@ export function DesignViewer({ design, versions: initialVersions, onClose }: { d
 
   const devices: { id: Device; icon: typeof Monitor }[] = [{ id: "desktop", icon: Monitor }, { id: "tablet", icon: Tablet }, { id: "mobile", icon: Smartphone }];
   const kind = skeletonKind(cur.output_type, device);
-  const spin = (name: string, I: typeof RotateCw) => (starting === name ? <Loader2 className="size-3.5 animate-spin" /> : <I className="size-3.5" />);
+  const spin = (name: string, I: typeof RotateCw) => <I className={`size-3.5 ${starting === name ? "animate-breathe" : ""}`} />;
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-background animate-rise" role="dialog" aria-label={cur.title}>
@@ -161,7 +150,7 @@ export function DesignViewer({ design, versions: initialVersions, onClose }: { d
         </div>
         <div className="flex items-center gap-1">
           <Button size="sm" variant="ghost" disabled={busy || !!starting} onClick={regenerate}>{spin("regenerate", RotateCw)}<span className="hidden md:inline">{busy ? "Working…" : "Regenerate"}</span></Button>
-          <Button size="sm" variant="ghost" disabled={!ver || !!starting} onClick={variation}>{spin("variation", Shuffle)}<span className="hidden md:inline">Variation</span></Button>
+          <Button size="sm" variant="ghost" disabled={!ver || busy || !!starting} onClick={variation}>{spin("variation", Shuffle)}<span className="hidden md:inline">Variation</span></Button>
           <Button size="sm" variant="ghost" disabled={!ver} onClick={() => ver && run(() => downloadZip(ver.code, cur.title), "Code downloaded")}><Download className="size-3.5" /><span className="hidden md:inline">Export</span></Button>
           <Button size="sm" variant={cur.saved ? "secondary" : "brand"} onClick={() => run(() => patchDesign(cur, { saved: !cur.saved }, qc), cur.saved ? "Removed from saved" : "Saved")}>
             <Bookmark className={`size-3.5 ${cur.saved ? "fill-current" : ""}`} />{cur.saved ? "Saved" : "Save"}
@@ -182,8 +171,8 @@ export function DesignViewer({ design, versions: initialVersions, onClose }: { d
                     <div className="absolute inset-0 animate-rise">
                       <div aria-hidden className="absolute inset-x-0 top-0 h-[2px] bg-brand skeleton-sheen-brand" />
                       <InterfaceSkeleton kind={kind} stage={s.stage} />
-                      <div className="absolute inset-x-0 bottom-6 flex justify-center">
-                        <div className="flex items-center gap-2.5 rounded-full border bg-card/95 py-2 pl-3.5 pr-4 text-xs shadow-soft backdrop-blur-sm">
+                      <div className="absolute inset-x-0 bottom-6 flex justify-center px-3">
+                        <div className="flex max-w-full flex-wrap items-center justify-center gap-x-2.5 gap-y-1 rounded-2xl border bg-card/95 px-3.5 py-2 text-xs shadow-soft backdrop-blur-sm">
                           <span className="flex gap-1" aria-hidden>
                             {STAGES.map((_, j) => (
                               <span key={j} className={`h-1 rounded-full transition-[width,background-color] duration-700 ease-fluid ${s.stage > j ? "w-3 bg-foreground/70" : s.stage === j ? "w-5 skeleton" : "w-1.5 bg-border"}`} />
@@ -199,7 +188,7 @@ export function DesignViewer({ design, versions: initialVersions, onClose }: { d
                     <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center">
                       <AlertCircle className="size-5 text-destructive" />
                       <p className="max-w-xs text-sm text-muted-foreground">{s.message}</p>
-                      <Button size="sm" variant="outline" onClick={() => start("retry", `${s.design.id}:pending`, () => retryDesign(s.design, qc), "Trying again").catch(() => {})}><RotateCw className="size-3.5" />Retry</Button>
+                      <Button size="sm" variant="outline" disabled={!!starting} onClick={() => start("retry", `${s.design.id}:pending`, () => retryDesign(s.design, qc), "Trying again").catch(() => {})}><RotateCw className="size-3.5" />Retry</Button>
                     </div>
                   )}
                   {s.kind === "version" && s.version.version !== s.design.current_version && i === idx && (
@@ -248,7 +237,7 @@ export function DesignViewer({ design, versions: initialVersions, onClose }: { d
             aria-label="Describe a change to this design"
             className="min-h-9 flex-1 resize-none bg-transparent py-2 text-sm outline-none placeholder:text-muted-foreground"
           />
-          <Button size="icon" variant="brand" className="size-9 shrink-0 rounded-full" disabled={!ask.trim() || busy || !!starting} onClick={() => void sendChange()} aria-label="Apply change">{starting === "refine" ? <Loader2 className="size-4 animate-spin" /> : <ArrowUp className="size-4" />}</Button>
+          <Button size="icon" variant="brand" className="size-9 shrink-0 rounded-full" disabled={!ask.trim() || busy || !!starting} onClick={() => void sendChange()} aria-label="Apply change">{starting === "refine" ? <ArrowUp className="size-4 animate-breathe" /> : <ArrowUp className="size-4" />}</Button>
         </div>
         <div className="relative grid grid-cols-2 rounded-full border bg-card p-1 shadow-soft">
           <span aria-hidden className="absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-primary transition-transform duration-300 ease-fluid" style={{ transform: mode === "code" ? "translateX(100%)" : "none" }} />

@@ -37,10 +37,10 @@ export function DesignCard({ design, version, stage, onOpen, large }: {
           <DropdownMenuTrigger asChild><Button size="icon" variant="ghost" className="size-8" aria-label="More actions"><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48">
             <DropdownMenuItem disabled={busy} onClick={() => run(() => regenerateDesign(design, qc), "Making a fresh direction — open it to compare with the previous one")}><RotateCw />Regenerate</DropdownMenuItem>
-            <DropdownMenuItem disabled={!ready} onClick={() => run(() => createVariation(design, qc), "Variation started — it appears right next to this design")}><Shuffle />Create variation</DropdownMenuItem>
+            <DropdownMenuItem disabled={!ready || busy} onClick={() => run(() => createVariation(design, qc), "Variation started — open this design to compare")}><Shuffle />Create variation</DropdownMenuItem>
             <DropdownMenuItem onClick={() => run(() => patchDesign(design, { favorite: !design.favorite }, qc), design.favorite ? "Removed from favorites" : "Added to favorites")}><Star />{design.favorite ? "Unfavorite" : "Favorite"}</DropdownMenuItem>
             <DropdownMenuItem disabled={!ready} onClick={() => run(() => patchDesign(design, { saved: !design.saved }, qc), design.saved ? "Removed from saved" : "Saved to your library")}><Bookmark />{design.saved ? "Unsave" : "Save"}</DropdownMenuItem>
-            <DropdownMenuItem disabled={!ready} onClick={() => { navigator.clipboard.writeText(version!.code); toast.success("Code copied"); }}><Copy />Copy code</DropdownMenuItem>
+            <DropdownMenuItem disabled={!ready} onClick={() => { if (version) run(() => navigator.clipboard.writeText(version.code), "Code copied"); }}><Copy />Copy code</DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem className="text-destructive" onClick={() => run(() => deleteDesign(design, qc), "Design deleted")}><Trash2 />Delete</DropdownMenuItem>
           </DropdownMenuContent>

@@ -2,7 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { useState } from "react";
-import { libraryQuery, versionFor } from "@/lib/project-data";
+import { libraryQuery, versionFor, type Design } from "@/lib/project-data";
+import { useRunnerStages } from "@/lib/runner";
 import { DesignCard } from "@/components/awanc/design-card";
 import { DesignViewer } from "@/components/awanc/design-viewer";
 import { CardSkeleton, SlowLoader } from "@/components/awanc/skeletons";
@@ -25,9 +26,9 @@ export const Route = createFileRoute("/_authenticated/library")({
 function Library() {
   const { tab } = Route.useSearch();
   const { data, isPending } = useQuery(libraryQuery);
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<Design | null>(null);
+  const stages = useRunnerStages();
   const list = (data?.designs ?? []).filter((d) => (tab === "saved" ? d.saved : d.favorite));
-  const openDesign = list.find((d) => d.id === open);
   return (
     <div className="mx-auto w-full max-w-6xl px-6 py-10">
       <h1 className="text-2xl font-medium tracking-tight">Library</h1>
@@ -43,11 +44,11 @@ function Library() {
       ) : (
         <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {list.map((d) => (
-            <DesignCard key={d.id} design={d} version={versionFor(data!.versions, d)} stage={undefined} onOpen={() => setOpen(d.id)} />
+            <DesignCard key={d.id} design={d} version={versionFor(data?.versions ?? [], d)} stage={stages.get(d.id)} onOpen={() => setOpen(d)} />
           ))}
         </div>
       )}
-      {openDesign && <DesignViewer design={openDesign} versions={data!.versions.filter((v) => v.design_id === openDesign.id)} onClose={() => setOpen(null)} />}
+      {open && <DesignViewer key={open.id} design={open} versions={(data?.versions ?? []).filter((v) => v.design_id === open.id)} onClose={() => setOpen(null)} />}
     </div>
   );
 }

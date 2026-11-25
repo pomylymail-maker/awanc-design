@@ -41,8 +41,11 @@ export function unmarkQueued(ids: string[]) {
   emit();
 }
 
+export const isDesignBusy = (id: string) => stages.has(id);
+
 export function enqueue(jobs: Job[]) {
   for (const j of jobs) {
+    if ((stages.get(j.designId) ?? -1) >= 0 || queue.some((queued) => queued.designId === j.designId)) continue;
     queue.push(j);
     stages.set(j.designId, -1);
   }
@@ -54,7 +57,8 @@ async function pump() {
   if (running) return;
   running = true;
   while (queue.length) {
-    const job = queue.shift()!;
+    const job = queue.shift();
+    if (!job) break;
     stages.set(job.designId, 0);
     emit();
     const t = setInterval(() => {
@@ -66,9 +70,10 @@ async function pump() {
     }, 25000);
     try {
       const res = await generateDesign({ data: job });
-      if (!res.ok) toast.error(res.error);
+      if (!res.ok) toast.error(res.error, { position: "top-center" });
+      else toast.success("Your new design is ready", { position: "top-center" });
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Generation failed");
+      toast.error(e instanceof Error ? e.message : "Generation failed", { position: "top-center" });
     } finally {
       clearInterval(t);
       // Refresh first so screens never see a finished job with stale data in between.
