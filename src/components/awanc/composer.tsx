@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowUp, Paperclip, SlidersHorizontal, ChevronDown, Check, X } from "lucide-react";
+import { ArrowUp, Paperclip, SlidersHorizontal, ChevronDown, Check, X, Smartphone, Monitor, MousePointerClick, Sparkles, LayoutGrid, type LucideIcon } from "lucide-react";
+
+const ICONS: Partial<Record<string, LucideIcon>> = { app: Smartphone, website: Monitor, buttons: MousePointerClick, animations: Sparkles, components: LayoutGrid };
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -63,7 +65,8 @@ export function Composer({ onSubmit, busy, seed, hasDesigns, settings, setSettin
   }
 
   return (
-    <div className="rounded-[22px] border bg-card shadow-lift transition-shadow ring-brand">
+    <div className="group/composer relative rounded-[24px] bg-gradient-to-br from-cobalt/25 via-border to-ember/25 p-px shadow-lift transition-[background,box-shadow] duration-300 ease-fluid focus-within:from-cobalt/50 focus-within:to-ember/50">
+    <div className="rounded-[23px] bg-card">
       {refs.length > 0 && (
         <div className="flex gap-2 px-4 pt-3">
           {refs.map((r, i) => (
@@ -102,8 +105,8 @@ export function Composer({ onSubmit, busy, seed, hasDesigns, settings, setSettin
           {QUICK.map((id) => {
             const on = types.includes(id);
             return (
-              <Button key={id} size="sm" variant={on ? "default" : "ghost"} aria-pressed={on} onClick={() => toggle(id)} className={`h-8 shrink-0 rounded-full border px-3 text-xs ${on ? "border-transparent" : "text-muted-foreground hover:border-ring/50 hover:text-foreground"}`}>
-                {outputType(id).label}
+              <Button key={id} size="sm" variant={on ? "default" : "ghost"} aria-pressed={on} onClick={() => toggle(id)} className={`h-8 shrink-0 gap-1.5 rounded-full border px-3 text-xs transition-[background-color,color,border-color,transform] duration-200 ease-fluid active:scale-95 ${on ? "border-transparent" : "bg-background/60 text-muted-foreground hover:border-foreground/20 hover:text-foreground"}`}>
+                {(() => { const I = ICONS[id]; return I ? <I className="size-3.5" /> : null; })()}{outputType(id).label}
               </Button>
             );
           })}
@@ -124,8 +127,9 @@ export function Composer({ onSubmit, busy, seed, hasDesigns, settings, setSettin
               ))}
             </PopoverContent>
           </Popover>
-        <Button size="icon" variant="brand" className="size-10 shrink-0 rounded-full" disabled={!text.trim() || busy} onClick={send} aria-label="Generate"><ArrowUp className="size-4" /></Button>
+        <Button size="icon" variant="brand" className="size-10 shrink-0 rounded-full transition-transform duration-200 ease-fluid enabled:hover:-translate-y-0.5 enabled:hover:shadow-brand" disabled={!text.trim() || busy} onClick={send} aria-label="Generate"><ArrowUp className="size-4" /></Button>
       </div>
+    </div>
     </div>
   );
 }

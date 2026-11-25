@@ -10,15 +10,9 @@ import { routeRefinement } from "@/lib/designs.functions";
 import { Composer } from "./composer";
 import { DesignCard } from "./design-card";
 import { DesignViewer } from "./design-viewer";
-import { FluidField, FluidWords, trackPointer } from "./fluid-field";
+import { FluidField, FluidWords } from "./fluid-field";
+import { SuggestionTiles } from "./suggestion-tiles";
 import { CardSkeleton, WorkspaceSkeleton, skeletonKind } from "./skeletons";
-
-const SUGGESTIONS = [
-  "Design a premium fashion storefront.",
-  "Create a beautiful personal finance app.",
-  "Build a modern SaaS dashboard.",
-  "Design a minimalist architecture portfolio.",
-];
 
 function gridFor(n: number) {
   if (n <= 1) return "grid-cols-1 max-w-4xl";
@@ -132,18 +126,15 @@ export function Workspace({ projectId }: { projectId: string | null }) {
           <div className="relative flex min-h-full items-center justify-center overflow-hidden">
             <div className="absolute inset-0 [mask-image:radial-gradient(ellipse_75%_65%_at_50%_42%,black_30%,transparent_80%)]"><FluidField /></div>
             <div className="grain absolute inset-0" />
-          <div className="relative mx-auto flex w-full max-w-2xl flex-col items-center justify-center px-6 pb-48 pt-20 text-center">
+          <div className="relative mx-auto flex w-full max-w-4xl flex-col items-center justify-center px-6 pb-56 pt-16 text-center">
+            <span className="relative mb-6 inline-flex animate-rise items-center gap-2 rounded-full border bg-card/70 px-3 py-1 text-xs text-muted-foreground shadow-soft backdrop-blur-md"><span className="size-1.5 rounded-full bg-brand" />Art-directed by AI, built as real code</span>
             <h1 className="relative text-4xl font-medium tracking-[-0.035em] sm:text-6xl sm:leading-[1.05]">
               <FluidWords text="What will we" />
               <span className="animate-word pr-2 font-display text-[1.12em] font-normal italic text-brand" style={{ animationDelay: "230ms" }}>design</span>
               <FluidWords text="today?" delay={300} />
             </h1>
             <p className="relative mt-5 animate-rise text-muted-foreground [animation-delay:500ms]">From a single idea to an extraordinary interface.</p>
-            <div className="relative mt-10 grid w-full gap-2 sm:grid-cols-2">
-              {SUGGESTIONS.map((s, i) => (
-                <button key={s} onPointerMove={trackPointer} onClick={() => setSeed(s + " ")} style={{ animationDelay: `${600 + i * 70}ms` }} className="ink-hover animate-rise rounded-xl border bg-card/70 px-4 py-3.5 text-left text-sm text-muted-foreground backdrop-blur-md transition-[transform,color,box-shadow,border-color] duration-200 ease-fluid hover:-translate-y-0.5 hover:border-foreground/15 hover:text-foreground hover:shadow-soft">{s}</button>
-              ))}
-            </div>
+            <SuggestionTiles onPick={setSeed} />
           </div>
           </div>
         ) : (
