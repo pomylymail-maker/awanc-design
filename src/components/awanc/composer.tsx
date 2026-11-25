@@ -4,10 +4,10 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
-import { OUTPUT_TYPES, type GenSettings, type OutputTypeId } from "@/lib/output-types";
+import { OUTPUT_TYPES, QUICK_OUTPUT_TYPES, outputType, type GenSettings, type OutputTypeId } from "@/lib/output-types";
 import { toast } from "sonner";
 
-const QUICK: OutputTypeId[] = ["website", "app", "mobile", "dashboard", "landing"];
+const QUICK: readonly OutputTypeId[] = QUICK_OUTPUT_TYPES;
 
 async function toDataUrl(file: File): Promise<string> {
   const img = await createImageBitmap(file);
@@ -102,28 +102,28 @@ export function Composer({ onSubmit, busy, seed, hasDesigns, settings, setSettin
           {QUICK.map((id) => {
             const on = types.includes(id);
             return (
-              <button key={id} onClick={() => toggle(id)} className={`shrink-0 rounded-full border px-3 py-1.5 text-xs transition-[background-color,color,border-color,box-shadow] duration-150 ease-fluid ${on ? "btn-ink border-transparent text-primary-foreground" : "text-muted-foreground hover:border-ring/50 hover:text-foreground"}`}>
-                {OUTPUT_TYPES.find((o) => o.id === id)!.label}
-              </button>
+              <Button key={id} size="sm" variant={on ? "default" : "ghost"} aria-pressed={on} onClick={() => toggle(id)} className={`h-8 shrink-0 rounded-full border px-3 text-xs ${on ? "border-transparent" : "text-muted-foreground hover:border-ring/50 hover:text-foreground"}`}>
+                {outputType(id).label}
+              </Button>
             );
           })}
+        </div>
           <Popover>
             <PopoverTrigger asChild>
-              <button className={`flex shrink-0 items-center gap-1 rounded-full border px-3 py-1.5 text-xs transition-colors ${extra.length ? "border-primary text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
+              <Button size="sm" variant="ghost" aria-label="All design types" className={`h-8 shrink-0 gap-1 rounded-full border px-3 text-xs ${extra.length ? "border-primary text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
                 {extra.length ? `+${extra.length} more` : "More"}<ChevronDown className="size-3" />
-              </button>
+              </Button>
             </PopoverTrigger>
-            <PopoverContent align="start" className="w-64 p-1.5">
-              <button onClick={() => setTypes(all ? [] : OUTPUT_TYPES.map((o) => o.id))} className="w-full rounded-md px-2.5 py-2 text-left text-xs font-medium hover:bg-accent">{all ? "Clear all" : "Select all"}</button>
+            <PopoverContent align="end" className="max-h-[min(420px,var(--radix-popover-content-available-height))] w-64 overflow-y-auto p-1.5">
+              <Button variant="ghost" size="sm" onClick={() => setTypes(all ? [] : OUTPUT_TYPES.map((o) => o.id))} className="w-full justify-start px-2.5 text-xs">{all ? "Clear all" : "Select all"}</Button>
               <div className="my-1 h-px bg-border" />
               {OUTPUT_TYPES.map((o) => (
-                <button key={o.id} onClick={() => toggle(o.id)} className="flex w-full items-center justify-between rounded-md px-2.5 py-2 text-left text-sm hover:bg-accent">
+                <Button variant="ghost" key={o.id} aria-pressed={types.includes(o.id)} onClick={() => toggle(o.id)} className="w-full justify-between px-2.5 text-sm">
                   {o.label}{types.includes(o.id) && <Check className="size-3.5" />}
-                </button>
+                </Button>
               ))}
             </PopoverContent>
           </Popover>
-        </div>
         <Button size="icon" variant="brand" className="size-10 shrink-0 rounded-full" disabled={!text.trim() || busy} onClick={send} aria-label="Generate"><ArrowUp className="size-4" /></Button>
       </div>
     </div>

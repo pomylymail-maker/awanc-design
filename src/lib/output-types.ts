@@ -3,6 +3,9 @@ export type Device = "mobile" | "tablet" | "desktop";
 export const OUTPUT_TYPES = [
   { id: "app", label: "App Design", device: "mobile" },
   { id: "website", label: "Website Design", device: "desktop" },
+  { id: "buttons", label: "Buttons", device: "desktop" },
+  { id: "animations", label: "Animations", device: "desktop" },
+  { id: "components", label: "UI Components", device: "desktop" },
   { id: "mobile", label: "Mobile Layout", device: "mobile" },
   { id: "desktop", label: "Desktop Layout", device: "desktop" },
   { id: "tablet", label: "Tablet Layout", device: "tablet" },
@@ -14,6 +17,8 @@ export const OUTPUT_TYPES = [
   { id: "webapp", label: "Web Application", device: "desktop" },
   { id: "admin", label: "Admin Panel", device: "desktop" },
 ] as const satisfies readonly { id: string; label: string; device: Device }[];
+
+export const QUICK_OUTPUT_TYPES = ["website", "app", "buttons", "animations", "mobile", "dashboard", "landing"] as const;
 
 export type OutputTypeId = (typeof OUTPUT_TYPES)[number]["id"];
 
