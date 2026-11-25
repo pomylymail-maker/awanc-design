@@ -4,6 +4,6 @@
 - [x] Verify feedback and navigation on desktop and phone using intercepted requests; preserve existing designs.
 
 # Component design choices
-- [ ] Add Buttons, Animations and UI Components to chat selections and focused generation guidance.
-- [ ] Verify selection and submission without spending generation credits.
+- [x] Add Buttons, Animations and UI Components to chat selections and focused generation guidance.
+- [x] Verify selection and submission without spending generation credits.
 - [x] Recommend the next step after remixing: test creation, refinement and download.
