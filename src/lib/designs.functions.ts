@@ -56,6 +56,11 @@ export const generateDesign = createServerFn({ method: "POST" })
         title: data.mode === "new" || design.title === "Untitled" ? out.title : design.title,
         updated_at: new Date().toISOString(),
       }).eq("id", design.id);
+      await notify("design-ready", context.claims, design.id + "-v" + version, {
+        title: data.mode === "new" || design.title === "Untitled" ? out.title : design.title,
+        outputType: ot.label, projectId: design.project_id,
+        kind: data.mode === "new" ? "design" : data.mode === "variation" ? "variation" : "update",
+      });
       return { ok: true as const, version };
     } catch (e) {
       const msg = e instanceof GatewayError || e instanceof Error ? e.message : "Generation failed";
@@ -63,9 +68,23 @@ export const generateDesign = createServerFn({ method: "POST" })
       await supabase.from("designs").update({
         status: design.current_version > 0 ? "ready" : "failed", error: msg, updated_at: new Date().toISOString(),
       }).eq("id", design.id);
+      await notify("design-failed", context.claims, design.id + "-fail-" + Date.now(), {
+        title: design.title, outputType: ot.label, projectId: design.project_id,
+      });
       return { ok: false as const, error: msg };
     }
   });
+
+async function notify(template: string, claims: unknown, key: string, templateData: Record<string, string>) {
+  const email = (claims as { email?: string } | null)?.email;
+  if (!email) return;
+  try {
+    const { sendTemplateEmail } = await import("./email-templates/send-email");
+    await sendTemplateEmail(template, email, { templateData, idempotencyKey: `${template}-${key}` });
+  } catch (e) {
+    console.error("notify email failed", e);
+  }
+}
 
 export const routeRefinement = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
