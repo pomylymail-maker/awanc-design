@@ -6,7 +6,7 @@ export const Route = createFileRoute("/")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Awanc Design — Exceptional design. Just ask." },
+      { title: "Awanc Design | Exceptional design. Just ask." },
       { name: "description", content: "Describe an interface and Awanc designs it — real, working UI and code for every format you need." },
       { property: "og:title", content: "Awanc Design" },
       { property: "og:description", content: "Exceptional design. Just ask." },

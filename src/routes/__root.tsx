@@ -87,7 +87,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Awanc Design — Exceptional design. Just ask." },
+      { title: "Awanc Design | Exceptional design. Just ask." },
       { name: "description", content: "Awanc Design turns a single idea into extraordinary, working interfaces and code." },
       { property: "og:title", content: "Awanc Design" },
       { property: "og:description", content: "Exceptional design. Just ask." },

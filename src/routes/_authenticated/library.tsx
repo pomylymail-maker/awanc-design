@@ -12,9 +12,9 @@ export const Route = createFileRoute("/_authenticated/library")({
   validateSearch: z.object({ tab: z.enum(["saved", "favorites"]).default("saved") }),
   head: () => ({
     meta: [
-      { title: "Library — Awanc Design" },
+      { title: "Library | Awanc Design" },
       { name: "description", content: "Your saved and favorite Awanc designs." },
-      { property: "og:title", content: "Library — Awanc Design" },
+      { property: "og:title", content: "Library | Awanc Design" },
       { property: "og:description", content: "Saved and favorite designs." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

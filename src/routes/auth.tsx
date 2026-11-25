@@ -12,9 +12,9 @@ import { FluidField, FluidWords } from "@/components/awanc/fluid-field";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Sign in — Awanc Design" },
+      { title: "Sign in | Awanc Design" },
       { name: "description", content: "Sign in to Awanc Design to start designing." },
-      { property: "og:title", content: "Sign in — Awanc Design" },
+      { property: "og:title", content: "Sign in | Awanc Design" },
       { property: "og:description", content: "Exceptional design. Just ask." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
