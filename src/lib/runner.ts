@@ -1,6 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
-import { generateDesign } from "./designs.functions";
+import { generateWithConnectionRecovery } from "./generation-client";
 import { STAGES } from "./output-types";
 import { toast } from "sonner";
 
@@ -10,6 +10,7 @@ export type Job = {
   prompt: string;
   mode: "new" | "refine" | "variation";
   baseVersion: number | null;
+  sourceDesignId?: string;
   settings: Record<string, string>;
   references: string[];
   history: string[];
@@ -69,7 +70,7 @@ async function pump() {
       }
     }, 25000);
     try {
-      const res = await generateDesign({ data: job });
+      const res = await generateWithConnectionRecovery(job);
       if (!res.ok) toast.error(res.error, { position: "top-center" });
       else toast.success("Your new design is ready", { position: "top-center" });
     } catch (e) {

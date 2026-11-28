@@ -1,26 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
-import { z } from "zod";
+import { generationSchema as schema } from "@/lib/generation-request";
 import type { Database } from "@/integrations/supabase/types";
 
-const schema = z.object({
-  designId: z.string().uuid(),
-  prompt: z.string().min(1).max(8000),
-  mode: z.enum(["new", "refine", "variation"]),
-  baseVersion: z.number().int().nullable(),
-  settings: z.record(z.string()),
-  references: z.array(z.string().max(3_000_000)).max(4),
-  history: z.array(z.string().max(2000)).max(10),
-});
-
-// Long generations stream a heartbeat so proxies and phones never drop the connection mid-way.
+// Heartbeats prevent idle-connection expiry; actual disconnects are reconciled by the client.
 export const Route = createFileRoute("/api/generate")({
   server: {
     handlers: {
       POST: async ({ request }) => {
         const token = request.headers.get("authorization")?.replace(/^Bearer /, "");
         const url = process.env["SUPABASE_URL"], key = process.env["SUPABASE_PUBLISHABLE_KEY"];
-        if (!token || token.split(".").length !== 3 || !url || !key) return new Response("Unauthorized", { status: 401 });
+        if (!request.headers.get("authorization")?.startsWith("Bearer ") || !token || token.split(".").length !== 3 || !url || !key) return new Response("Unauthorized", { status: 401 });
         const supabase = createClient<Database>(url, key, {
           global: {
             headers: { Authorization: `Bearer ${token}` },

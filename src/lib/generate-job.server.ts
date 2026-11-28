@@ -1,10 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 
-export type GenJob = {
-  designId: string; prompt: string; mode: "new" | "refine" | "variation"; baseVersion: number | null;
-  settings: Record<string, string>; references: string[]; history: string[];
-};
+import { savedAttempt, type GenerationRequest as GenJob } from "./generation-request";
 
 /** Runs one design job end to end and records the outcome on the design row. */
 export async function runGeneration(supabase: SupabaseClient<Database>, claims: unknown, data: GenJob) {
@@ -15,10 +12,13 @@ export async function runGeneration(supabase: SupabaseClient<Database>, claims: 
 
   let previousCode: string | null = null;
   if (data.mode !== "new" && data.baseVersion) {
-    const { data: v } = await supabase.from("design_versions").select("code").eq("design_id", design.id).eq("version", data.baseVersion).single();
+    const { data: v, error: sourceError } = await supabase.from("design_versions").select("code").eq("design_id", data.sourceDesignId ?? design.id).eq("version", data.baseVersion).single();
+    if (sourceError || !v) return { ok: false as const, error: "The original version couldn't be loaded. Nothing was changed." };
     previousCode = v?.code ?? null;
   }
-  await supabase.from("designs").update({ status: "generating", error: null, updated_at: new Date().toISOString() }).eq("id", design.id);
+  const { data: claimed, error: claimError } = await supabase.from("designs").update({ status: "generating", stage: savedAttempt(data), error: null, updated_at: new Date().toISOString() }).eq("id", design.id).eq("status", "queued").select("id").maybeSingle();
+  if (claimError) return { ok: false as const, error: "Couldn't start this attempt. Please try again." };
+  if (!claimed) return { ok: false as const, error: "This design is already running or finished. Reopen it to see its latest result." };
 
   const ot = outputType(design.output_type);
   const size = DEVICE_SIZES[ot.device];
@@ -36,7 +36,8 @@ export async function runGeneration(supabase: SupabaseClient<Database>, claims: 
     });
     if (vErr) throw new Error(vErr.message);
     const title = data.mode === "new" || design.title === "Untitled" ? out.title : design.title;
-    await supabase.from("designs").update({ status: "ready", current_version: version, error: null, title, updated_at: new Date().toISOString() }).eq("id", design.id);
+    const { error: readyError } = await supabase.from("designs").update({ status: "ready", current_version: version, error: null, title, updated_at: new Date().toISOString() }).eq("id", design.id);
+    if (readyError) throw new Error("Your code was saved, but the design status couldn't be updated. Reopen the design before retrying.");
     await notify("design-ready", claims, design.id + "-v" + version, {
       title, outputType: ot.label, projectId: design.project_id,
       kind: data.mode === "new" ? "design" : data.mode === "variation" ? "variation" : "update",
