@@ -185,8 +185,14 @@ function withReferences(text: string, refs: string[]): UserContent {
   return content;
 }
 
+const LAYOUTS = ["asymmetric editorial grid", "full-bleed immersive canvas", "split-screen composition", "bento modular layout", "centered monolithic focus", "dense data-first workspace", "magazine-style layered story", "minimal single-column rhythm"];
+const TYPE = ["high-contrast serif display with grotesk body", "geometric sans throughout", "condensed display with humanist body", "monospace accents on neo-grotesk", "soft rounded sans", "classic didone elegance", "brutalist oversized grotesk"];
+const MOODS = ["dark and cinematic", "warm paper light", "cool clinical light", "bold saturated brand colour", "muted earthy tones", "monochrome with one vivid accent", "pastel and playful"];
+const pick = (a: string[]) => a[Math.floor(Math.random() * a.length)]!;
+
 async function artDirection(input: GenerateInput) {
   let task = brief(input);
+  task += `\n\nCREATIVE SEED for this run (commit to it unless the brief clearly contradicts it): layout = ${pick(LAYOUTS)}; typography = ${pick(TYPE)}; mood = ${pick(MOODS)}. Avoid the default safe look of a white page with a centered hero and three cards.`;
   if (input.mode === "variation" && input.previousCode)
     task += `\n\nThis is a VARIATION. Create a direction that is clearly different from the existing one below — different layout composition, typography pairing, palette and signature — while serving the same product.\n\`\`\`jsx\n${input.previousCode.slice(0, 5000)}\n\`\`\``;
   const text = await run([{ role: "user", content: withReferences(task, input.references) }], DIRECTION_PROMPT, "low");

@@ -40,7 +40,7 @@ export const projectQuery = (id: string) =>
 export const libraryQuery = queryOptions({
   queryKey: ["library"],
   queryFn: async () => {
-    const { data, error } = await supabase.from("designs").select("*").or("saved.eq.true,favorite.eq.true").order("updated_at", { ascending: false });
+    const { data, error } = await supabase.from("designs").select("*").order("updated_at", { ascending: false });
     if (error) throw error;
     const ids = data.map((d) => d.id);
     const v = ids.length ? await supabase.from("design_versions").select("*").in("design_id", ids) : { data: [] as Version[] };

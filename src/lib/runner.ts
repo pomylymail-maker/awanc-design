@@ -10,7 +10,7 @@ export type Job = {
   prompt: string;
   mode: "new" | "refine" | "variation";
   baseVersion: number | null;
-  sourceDesignId?: string;
+  sourceDesignId?: string | undefined;
   settings: Record<string, string>;
   references: string[];
   history: string[];

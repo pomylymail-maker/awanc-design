@@ -1,8 +1,8 @@
 # Action feedback
-- [ ] Reposition and polish enlarged viewer controls on phone and desktop; remove manual Save and list every design in the library.
-- [ ] Keep preview reload separate from generation retry; restore the exact failed request and give variations their original source.
-- [ ] Connect streamed generation with connection recovery and verify admin access after the missing sign-up trigger repair.
-- [ ] Run targeted tests and browser checks; report any live-generation verification limits.
+- [x] Reposition and polish enlarged viewer controls on phone and desktop; remove manual Save and list every design in the library.
+- [x] Keep preview reload separate from generation retry; restore the exact failed request and give variations their original source.
+- [x] Connect streamed generation with connection recovery and verify admin access after the missing sign-up trigger repair.
+- [x] Run targeted tests and browser checks; report any live-generation verification limits.
 - [x] Keep enlarged previews open from the library, including unsaved variations.
 - [x] Show pending, completed and failed updates; prevent repeated generation requests.
 - [x] Verify feedback and navigation on desktop and phone using intercepted requests; preserve existing designs.

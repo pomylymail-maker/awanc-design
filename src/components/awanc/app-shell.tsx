@@ -96,7 +96,7 @@ function SidebarBody({ onNavigate, onCollapse }: { onNavigate?: () => void; onCo
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search projects" className="h-9 border-transparent bg-sidebar-accent/60 pl-8 text-sm shadow-none" />
         </div>
         <div className="pt-2">
-          <Link to="/library" search={{ tab: "saved" }} onClick={onNavigate} className={nav}><Bookmark className="size-4" />Saved designs</Link>
+          <Link to="/library" search={{ tab: "saved" }} onClick={onNavigate} className={nav}><Bookmark className="size-4" />All designs</Link>
           <Link to="/library" search={{ tab: "favorites" }} onClick={onNavigate} className={nav}><Star className="size-4" />Favorites</Link>
         </div>
       </div>

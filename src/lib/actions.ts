@@ -3,6 +3,7 @@ import { enqueue, isDesignBusy, markQueued, unmarkQueued } from "./runner";
 import type { Design, Version } from "./project-data";
 import type { Message } from "./project-data";
 import type { QueryClient } from "@tanstack/react-query";
+import { retryAttempt, savedAttempt, type GenerationRequest } from "./generation-request";
 
 type ProjectData = { project: unknown; messages: Message[]; designs: Design[]; versions: Version[] };
 type LibraryData = { designs: Design[]; versions: Version[] };
@@ -27,23 +28,22 @@ async function contextFor(design: Design) {
     supabase.from("design_versions").select("prompt").eq("design_id", design.id).eq("version", design.current_version).maybeSingle(),
   ]);
   return {
-    prompt: last?.prompt || msg?.content || design.title,
+    prompt: msg?.content || last?.prompt || design.title,
     settings: (msg?.settings as Record<string, string>) ?? {},
     references: msg?.attachments ?? [],
     history: (msgs ?? []).map((m) => m.content).slice(0, -1),
   };
 }
 
-async function requeue(design: Design, qc: QueryClient, mode: "refine" | "variation") {
+async function requeue(design: Design, qc: QueryClient, mode: "refine" | "variation", retry = false) {
   if (isDesignBusy(design.id)) throw new Error("This design is already being updated");
   markQueued([design.id]);
   try {
-    const [c, upd] = await Promise.all([
-      contextFor(design),
-      supabase.from("designs").update({ status: "queued", error: null }).eq("id", design.id),
-    ]);
+    const saved = retry ? retryAttempt(design.stage, design.id) : null;
+    const request: GenerationRequest = saved ?? { designId: design.id, mode: design.current_version ? mode : "new", baseVersion: design.current_version || null, ...(await contextFor(design)) };
+    const upd = await supabase.from("designs").update({ status: "queued", stage: savedAttempt(request), error: null }).eq("id", design.id);
     if (upd.error) throw upd.error;
-    enqueue([{ designId: design.id, projectId: design.project_id, mode: design.current_version ? mode : "new", baseVersion: design.current_version || null, ...c }]);
+    enqueue([{ ...request, projectId: design.project_id }]);
     void qc.invalidateQueries({ queryKey: ["project", design.project_id] });
   } catch (e) {
     unmarkQueued([design.id]);
@@ -51,7 +51,7 @@ async function requeue(design: Design, qc: QueryClient, mode: "refine" | "variat
   }
 }
 
-export const retryDesign = (design: Design, qc: QueryClient) => requeue(design, qc, "refine");
+export const retryDesign = (design: Design, qc: QueryClient) => requeue(design, qc, "refine", true);
 export const regenerateDesign = (design: Design, qc: QueryClient) => requeue(design, qc, "variation");
 
 export async function createVariation(design: Design, qc: QueryClient, id: string = crypto.randomUUID()) {
@@ -65,9 +65,11 @@ export async function createVariation(design: Design, qc: QueryClient, id: strin
   const undo = optimistic(qc, design, (list) => [...list, { ...design, ...row, stage: null, error: null, saved: false, favorite: false, current_version: 0, created_at: now, updated_at: now }]);
   markQueued([id]);
   try {
-    const [c, ins] = await Promise.all([contextFor(design), supabase.from("designs").insert(row)]);
+    const c = await contextFor(design);
+    const request: GenerationRequest = { designId: id, sourceDesignId: design.id, mode: "variation", baseVersion: design.current_version || null, ...c };
+    const ins = await supabase.from("designs").insert({ ...row, stage: savedAttempt(request) });
     if (ins.error) throw ins.error;
-    enqueue([{ designId: id, projectId: design.project_id, mode: "variation", baseVersion: design.current_version || null, ...c }]);
+    enqueue([{ ...request, projectId: design.project_id }]);
     void qc.invalidateQueries({ queryKey: ["project", design.project_id] });
   } catch (e) {
     unmarkQueued([id]);
@@ -97,17 +99,18 @@ export async function refineDesign(design: Design, prompt: string, qc: QueryClie
   const undo = optimistic(qc, design, (list) => list.map((d) => (d.id === design.id ? { ...d, status: "queued", error: null } : d)));
   markQueued([design.id]);
   try {
-    const [c, mRes, upd] = await Promise.all([
-      contextFor(design),
+    const c = await contextFor(design);
+    const request: GenerationRequest = { designId: design.id, mode: design.current_version ? "refine" : "new", baseVersion: design.current_version || null, ...c, prompt, history: [...c.history, c.prompt].slice(-6) };
+    const [mRes, upd] = await Promise.all([
       supabase.from("messages").insert([
         { project_id: design.project_id, role: "user", content: prompt, settings: {}, attachments: [] },
         { project_id: design.project_id, role: "assistant", created_at: new Date(Date.now() + 5).toISOString(), content: `Refining ${design.title}. Other designs stay as they are.` },
       ]),
-      supabase.from("designs").update({ status: "queued", error: null }).eq("id", design.id),
+      supabase.from("designs").update({ status: "queued", stage: savedAttempt(request), error: null }).eq("id", design.id),
     ]);
     if (mRes.error) throw mRes.error;
     if (upd.error) throw upd.error;
-    enqueue([{ designId: design.id, projectId: design.project_id, mode: design.current_version ? "refine" : "new", baseVersion: design.current_version || null, ...c, prompt, history: [...c.history, c.prompt].slice(-6) }]);
+    enqueue([{ ...request, projectId: design.project_id }]);
     void qc.invalidateQueries({ queryKey: ["project", design.project_id] });
   } catch (e) {
     unmarkQueued([design.id]);

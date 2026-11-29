@@ -28,19 +28,19 @@ function Library() {
   const { data, isPending } = useQuery(libraryQuery);
   const [open, setOpen] = useState<Design | null>(null);
   const stages = useRunnerStages();
-  const list = (data?.designs ?? []).filter((d) => (tab === "saved" ? d.saved : d.favorite));
+  const list = (data?.designs ?? []).filter((d) => (tab === "saved" ? true : d.favorite));
   return (
     <div className="mx-auto w-full max-w-6xl px-6 py-10">
       <h1 className="text-2xl font-medium tracking-tight">Library</h1>
       <div className="mt-5 flex gap-1 rounded-full border bg-card p-1 text-sm w-fit">
         {(["saved", "favorites"] as const).map((t) => (
-          <Link key={t} to="/library" search={{ tab: t }} className={`rounded-full px-4 py-1.5 capitalize transition-colors ${tab === t ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>{t}</Link>
+          <Link key={t} to="/library" search={{ tab: t }} className={`rounded-full px-4 py-1.5 transition-colors ${tab === t ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>{t === "saved" ? "All designs" : "Favorites"}</Link>
         ))}
       </div>
       {isPending ? (
         <div className="relative mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <CardSkeleton key={i} d={i * 110} kind={i === 1 ? "dashboard" : "site"} />)}<SlowLoader /></div>
       ) : list.length === 0 ? (
-        <p className="mt-16 text-sm text-muted-foreground">Nothing here yet. Use Save or the star on any design.</p>
+        <p className="mt-16 text-sm text-muted-foreground">{tab === "favorites" ? "No favorites yet. Tap the star on any design." : "Your designs appear here automatically."}</p>
       ) : (
         <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {list.map((d) => (

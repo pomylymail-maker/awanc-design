@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { X, Monitor, Tablet, Smartphone, RotateCw, Download, Bookmark, Shuffle, ArrowUp, ChevronLeft, ChevronRight, AlertCircle } from "lucide-react";
+import { X, Monitor, Tablet, Smartphone, RotateCw, Download, Star, Shuffle, ArrowUp, ChevronLeft, ChevronRight, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { PreviewFrame } from "./preview-frame";
@@ -145,28 +145,30 @@ export function DesignViewer({ design, versions: initialVersions, onClose }: { d
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-background animate-rise" role="dialog" aria-label={cur.title}>
-      <header className="flex flex-wrap items-center gap-2 border-b px-3 py-2 sm:px-4">
-        <Button size="icon" variant="ghost" onClick={onClose} aria-label="Close"><X className="size-4" /></Button>
-        <div className="min-w-0 flex-1">
-          <h2 key={cur.id} className="animate-word truncate text-sm font-medium">{cur.title}</h2>
-          <p className="truncate text-xs text-muted-foreground">
-            {outputType(cur.output_type).label}
-            {ver ? ` · v${ver.version}` : slide?.kind === "pending" ? " · in the making" : ""}
-            {slides.length > 1 ? ` · ${idx + 1} of ${slides.length}` : ""}
-          </p>
+      <header className="border-b bg-background/95 px-3 pb-2.5 pt-2 backdrop-blur-md sm:px-5">
+        <div className="flex items-center gap-2">
+          <Button size="icon" variant="outline" className="size-10 shrink-0 rounded-xl" onClick={onClose} aria-label="Close"><X className="size-4" /></Button>
+          <div className="min-w-0 flex-1 px-1">
+            <h2 key={cur.id} className="animate-word truncate text-[15px] font-medium tracking-tight">{cur.title}</h2>
+            <p className="truncate text-xs text-muted-foreground">
+              {outputType(cur.output_type).label}
+              {ver ? ` · v${ver.version}` : slide?.kind === "pending" ? " · in the making" : ""}
+              {slides.length > 1 ? ` · ${idx + 1} of ${slides.length}` : ""}
+            </p>
+          </div>
+          <Button variant="brand" className="h-10 shrink-0 rounded-xl px-4" disabled={!ver} onClick={() => ver && run(() => downloadZip(ver.code, cur.title), "Code downloaded")}><Download className="size-4" /><span className="hidden sm:inline">Export code</span></Button>
         </div>
-        <div className="flex rounded-lg border bg-card p-0.5">
-          {devices.map(({ id, icon: I }) => (
-            <button key={id} onClick={() => setDevice(id)} aria-label={DEVICE_SIZES[id].label} className={`rounded-md p-1.5 transition-colors ${device === id ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground"}`}><I className="size-4" /></button>
-          ))}
-        </div>
-        <div className="flex items-center gap-1">
-          <Button size="sm" variant="ghost" aria-label="Regenerate" title="Regenerate" disabled={busy || !!starting} onClick={regenerate}>{spin("regenerate", RotateCw)}<span className="hidden md:inline">{busy ? "Working…" : "Regenerate"}</span></Button>
-          <Button size="sm" variant="ghost" aria-label="Variation" title="Create variation" disabled={!ver || busy || !!starting} onClick={variation}>{spin("variation", Shuffle)}<span className="hidden md:inline">Variation</span></Button>
-          <Button size="sm" variant="ghost" aria-label="Export" title="Export code" disabled={!ver} onClick={() => ver && run(() => downloadZip(ver.code, cur.title), "Code downloaded")}><Download className="size-3.5" /><span className="hidden md:inline">Export</span></Button>
-          <Button size="sm" variant={cur.saved ? "secondary" : "brand"} onClick={() => run(() => patchDesign(cur, { saved: !cur.saved }, qc), cur.saved ? "Removed from saved" : "Saved")}>
-            <Bookmark className={`size-3.5 ${cur.saved ? "fill-current" : ""}`} />{cur.saved ? "Saved" : "Save"}
-          </Button>
+        <div className="mt-2.5 flex items-center justify-between gap-2">
+          <div className="flex rounded-xl border bg-secondary/60 p-1" role="group" aria-label="Device size">
+            {devices.map(({ id, icon: I }) => (
+              <button key={id} onClick={() => setDevice(id)} aria-label={DEVICE_SIZES[id].label} aria-pressed={device === id} className={`flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition-all duration-200 ease-fluid ${device === id ? "bg-card text-foreground shadow-soft" : "text-muted-foreground hover:text-foreground"}`}><I className="size-4" /><span className="hidden md:inline">{DEVICE_SIZES[id].label}</span></button>
+            ))}
+          </div>
+          <div className="flex items-center gap-1.5">
+            <Button variant="outline" className="h-10 rounded-xl px-3" aria-label="Regenerate" title="Regenerate" disabled={busy || !!starting} onClick={regenerate}>{spin("regenerate", RotateCw)}<span className="hidden sm:inline">{busy ? "Working…" : "Regenerate"}</span></Button>
+            <Button variant="outline" className="h-10 rounded-xl px-3" aria-label="Variation" title="Create variation" disabled={!ver || busy || !!starting} onClick={variation}>{spin("variation", Shuffle)}<span className="hidden sm:inline">Variation</span></Button>
+            <Button variant="outline" size="icon" className="size-10 rounded-xl" aria-label={cur.favorite ? "Remove from favorites" : "Add to favorites"} onClick={() => run(() => patchDesign(cur, { favorite: !cur.favorite }, qc), cur.favorite ? "Removed from favorites" : "Added to favorites")}><Star className={`size-4 ${cur.favorite ? "fill-magenta text-magenta" : ""}`} /></Button>
+          </div>
         </div>
       </header>
 
@@ -200,7 +202,7 @@ export function DesignViewer({ design, versions: initialVersions, onClose }: { d
                     <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center">
                       <AlertCircle className="size-5 text-destructive" />
                       <p className="max-w-xs text-sm text-muted-foreground">{s.message}</p>
-                      <Button size="sm" variant="outline" disabled={!!starting} onClick={() => start("retry", `${s.design.id}:pending`, () => retryDesign(s.design, qc), "Trying again").catch(() => {})}><RotateCw className="size-3.5" />Retry</Button>
+                      <Button variant="brand" className="h-10 rounded-xl px-5" disabled={!!starting} onClick={() => start("retry", `${s.design.id}:pending`, () => retryDesign(s.design, qc), "Retrying the same request").catch(() => {})}><RotateCw className="size-3.5" />Try again</Button>
                     </div>
                   )}
                   {s.kind === "version" && s.version.version !== s.design.current_version && i === idx && (

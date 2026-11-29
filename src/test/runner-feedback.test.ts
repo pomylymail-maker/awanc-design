@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { QueryClient } from "@tanstack/react-query";
 
-vi.mock("@/lib/designs.functions", () => ({ generateDesign: vi.fn() }));
+vi.mock("@/lib/generation-client", () => ({ generateWithConnectionRecovery: vi.fn() }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-import { generateDesign } from "@/lib/designs.functions";
+import { generateWithConnectionRecovery as generateDesign } from "@/lib/generation-client";
 import { toast } from "sonner";
 import { bindRunner, enqueue, isDesignBusy, type Job } from "@/lib/runner";
 
