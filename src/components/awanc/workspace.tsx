@@ -127,7 +127,6 @@ export function Workspace({ projectId }: { projectId: string | null }) {
             <div className="absolute inset-0 [mask-image:radial-gradient(ellipse_75%_65%_at_50%_42%,black_30%,transparent_80%)]"><FluidField /></div>
             <div className="grain absolute inset-0" />
           <div className="relative mx-auto flex w-full max-w-4xl flex-col items-center justify-center px-6 pb-56 pt-16 text-center">
-            <span className="relative mb-6 inline-flex animate-rise items-center gap-2 rounded-full border bg-card/70 px-3 py-1 text-xs text-muted-foreground shadow-soft backdrop-blur-md"><span className="size-1.5 rounded-full bg-brand" />Art-directed by AI, built as real code</span>
             <h1 className="relative text-4xl font-medium tracking-[-0.035em] sm:text-6xl sm:leading-[1.05]">
               <FluidWords text="What will we" />
               <span className="animate-word pr-2 font-display text-[1.12em] font-normal italic text-brand" style={{ animationDelay: "230ms" }}>design</span>
@@ -182,7 +181,7 @@ export function Workspace({ projectId }: { projectId: string | null }) {
       <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-background via-background/95 to-transparent px-3 pb-4 pt-10 sm:px-8 sm:pb-6">
         <div className="pointer-events-auto mx-auto max-w-3xl">
           <Composer onSubmit={submit} busy={busy} seed={seed} hasDesigns={designs.length > 0} settings={settings} setSettings={setSettings} />
-          <p className="mt-2 text-center text-[11px] text-muted-foreground">Pick formats, or just describe it and we\u2019ll choose. Follow-ups refine only the designs you mention.</p>
+          <p className="mt-2 text-center text-[11px] text-muted-foreground">Pick formats, or just describe it and we&rsquo;ll choose. Follow-ups refine only the designs you mention.</p>
         </div>
       </div>
       {openDesign && <DesignViewer design={openDesign} versions={versions.filter((v) => v.design_id === openDesign.id)} onClose={() => setOpen(null)} />}

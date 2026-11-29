@@ -165,10 +165,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         <SheetContent side="left" className="w-[280px] p-0"><SheetTitle className="sr-only">Menu</SheetTitle><SidebarBody onNavigate={() => setMobile(false)} /></SheetContent>
       </Sheet>
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className={`flex items-center gap-2 px-3 py-2 ${collapsed ? "md:flex" : "md:hidden"}`}>
+        <div className="flex items-center gap-2 px-3 py-2">
           <Button size="icon" variant="ghost" className="md:hidden" onClick={() => setMobile(true)} aria-label="Open menu"><Menu className="size-4" /></Button>
-          <Button size="icon" variant="ghost" className="hidden md:inline-flex" onClick={() => setCollapsed(false)} aria-label="Open sidebar"><PanelLeft className="size-4" /></Button>
+          <Button size="icon" variant="ghost" className={`${collapsed ? "md:inline-flex" : "hidden"} md:inline-flex`} onClick={() => setCollapsed(false)} aria-label="Open sidebar"><PanelLeft className="size-4" /></Button>
           <Link to="/studio" className="md:hidden"><AwancMark className="h-6 w-auto" /></Link>
+          <div className="ml-auto"><HelpDesk /></div>
         </div>
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">{children}</div>
       </div>
