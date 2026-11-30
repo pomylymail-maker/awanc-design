@@ -6,7 +6,17 @@ import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { listUsers } from "@/lib/admin.functions";
 
-export const Route = createFileRoute("/_authenticated/admin/")({ component: UsersPage });
+export const Route = createFileRoute("/_authenticated/admin/")({
+  head: () => ({ meta: [
+    { title: "Users | Awanc Design" },
+    { name: "description", content: "Manage Awanc Design users and account information." },
+    { property: "og:title", content: "Users | Awanc Design" },
+    { property: "og:description", content: "Manage Awanc Design users and account information." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
+  component: UsersPage,
+});
 
 const fmt = (d: string | null) => (d ? new Date(d).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "Never");
 

@@ -38,3 +38,4 @@ use the editor.
 - Splash shape transitions use browser-only raster correspondence in `splash-morph.ts`, sampling the shared SVG and the rendered word font. Why: the real logo colours transform into matching letter strokes without changing slow-screen loaders.
 - Route guards read the local session (`getSession`), not `getUser`. Why: avoids a network round trip on every navigation; RLS still enforces access server-side.
 - Enlarged viewers load the full project independently of library filters and derive version/progress slides through `viewer-slides.ts`. Why: unsaved variations and failed updates remain visible alongside previous designs.
+- The authenticated shell mounts the shared HelpDesk dialog in its top-right toolbar; support contact stays disabled until a recipient is confirmed. Why: consistent access without directing requests to an invented mailbox.

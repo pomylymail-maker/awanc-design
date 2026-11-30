@@ -4,7 +4,17 @@ import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
 
-export const Route = createFileRoute("/_authenticated/admin/signups")({ component: SignupsPage });
+export const Route = createFileRoute("/_authenticated/admin/signups")({
+  head: () => ({ meta: [
+    { title: "Signups | Awanc Design" },
+    { name: "description", content: "Manage new account registration for Awanc Design." },
+    { property: "og:title", content: "Signups | Awanc Design" },
+    { property: "og:description", content: "Manage new account registration for Awanc Design." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
+  component: SignupsPage,
+});
 
 function SignupsPage() {
   const qc = useQueryClient();

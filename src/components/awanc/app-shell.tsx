@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { projectsQuery, type Project } from "@/lib/project-data";
 import { AwancMark, AwancWordmark } from "./logo";
 import { Bone, SidebarListSkeleton } from "./skeletons";
+import { HelpDesk } from "./help-desk";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -167,7 +168,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex items-center gap-2 px-3 py-2">
           <Button size="icon" variant="ghost" className="md:hidden" onClick={() => setMobile(true)} aria-label="Open menu"><Menu className="size-4" /></Button>
-          <Button size="icon" variant="ghost" className={`${collapsed ? "md:inline-flex" : "hidden"} md:inline-flex`} onClick={() => setCollapsed(false)} aria-label="Open sidebar"><PanelLeft className="size-4" /></Button>
+          <Button size="icon" variant="ghost" className={`hidden ${collapsed ? "md:inline-flex" : ""}`} onClick={() => setCollapsed(false)} aria-label="Open sidebar"><PanelLeft className="size-4" /></Button>
           <Link to="/studio" className="md:hidden"><AwancMark className="h-6 w-auto" /></Link>
           <div className="ml-auto"><HelpDesk /></div>
         </div>

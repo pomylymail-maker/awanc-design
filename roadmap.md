@@ -1,3 +1,8 @@
+# Studio helpdesk
+- [x] Remove the marked tagline and add a top-right helpdesk icon.
+- [x] Verify studio and helpdesk opening, copying and closing on desktop and phone as a test user.
+- [ ] Connect helpdesk email sending — waiting for the support recipient address.
+
 # Action feedback
 - [x] Reposition and polish enlarged viewer controls on phone and desktop; remove manual Save and list every design in the library.
 - [x] Keep preview reload separate from generation retry; restore the exact failed request and give variations their original source.
