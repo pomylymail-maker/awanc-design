@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Copy, LifeBuoy } from "lucide-react";
+import { Copy, LifeBuoy, Mail } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { HELPDESK_EMAIL, supportEmailLink } from "@/lib/support-contact";
 
 function diagnostics() {
   const page = typeof window === "undefined" ? "" : window.location.origin + window.location.pathname;
@@ -50,7 +51,7 @@ export function HelpDesk() {
         <DialogHeader>
           <DialogTitle className="font-display text-2xl italic">Need a hand?</DialogTitle>
           <DialogDescription>
-            Support contact is being set up. You can copy your issue details in the meantime.
+            Contact us at {HELPDESK_EMAIL}.
           </DialogDescription>
         </DialogHeader>
         <Textarea
@@ -63,9 +64,15 @@ export function HelpDesk() {
           className="resize-none rounded-lg"
         />
         <DialogFooter className="gap-2 sm:gap-2">
-          <Button type="button" variant="brand" onClick={copyDiagnostics}>
+          <Button type="button" variant="ghost" onClick={copyDiagnostics}>
             <Copy className="size-3.5" />
             Copy details
+          </Button>
+          <Button type="button" variant="brand" disabled={!note.trim()} onClick={() => {
+            window.location.href = supportEmailLink(note, diagnostics());
+          }}>
+            <Mail className="size-3.5" />
+            Open email app
           </Button>
         </DialogFooter>
       </DialogContent>
