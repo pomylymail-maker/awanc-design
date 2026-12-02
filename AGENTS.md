@@ -38,4 +38,4 @@ use the editor.
 - Splash shape transitions use browser-only raster correspondence in `splash-morph.ts`, sampling the shared SVG and the rendered word font. Why: the real logo colours transform into matching letter strokes without changing slow-screen loaders.
 - Route guards read the local session (`getSession`), not `getUser`. Why: avoids a network round trip on every navigation; RLS still enforces access server-side.
 - Enlarged viewers load the full project independently of library filters and derive version/progress slides through `viewer-slides.ts`. Why: unsaved variations and failed updates remain visible alongside previous designs.
-- The authenticated shell mounts the shared HelpDesk dialog in its top-right toolbar; the browser-safe support-contact helper builds encoded mailto requests with issue and page details. Why: consistent support access through the user's email app without a sending service.
+- The authenticated shell links to /help; FAQs and owner-scoped support requests use a shared inbox, with replies managed at /admin/support under database-enforced admin policies. Why: private support stays inside the app without exposing a mailbox.

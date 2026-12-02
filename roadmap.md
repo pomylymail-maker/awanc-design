@@ -1,3 +1,8 @@
+# In-app support
+- [x] Replace help icon and email dialog with a dedicated FAQ page.
+- [x] Save private in-app requests and let admins reply.
+- [x] Verify request submission, visibility and mobile layout.
+
 # Studio helpdesk
 - [x] Remove the marked tagline and add a top-right helpdesk icon.
 - [x] Verify studio and helpdesk opening, copying and closing on desktop and phone as a test user.

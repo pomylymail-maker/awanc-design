@@ -18,6 +18,7 @@ function AdminLayout() {
       <nav className="mt-5 inline-flex gap-1 rounded-xl border bg-secondary/50 p-1">
         <Link to="/admin" activeOptions={{ exact: true }} className={tab} activeProps={{ className: "bg-background text-foreground shadow-sm" }}>Users</Link>
         <Link to="/admin/signups" className={tab} activeProps={{ className: "bg-background text-foreground shadow-sm" }}>Signups</Link>
+        <Link to="/admin/support" className={tab} activeProps={{ className: "bg-background text-foreground shadow-sm" }}>Support</Link>
       </nav>
       <div className="mt-6"><Outlet /></div>
     </div>

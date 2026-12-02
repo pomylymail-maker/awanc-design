@@ -20,6 +20,7 @@ export type Database = {
           signups_blocked: boolean
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           id?: boolean
           signups_blocked?: boolean
@@ -38,17 +39,18 @@ export type Database = {
           created_at: string
           design_id: string
           id: string
-          metadata: Json
+          metadata: NonNullable<Json>
           prompt: string
           user_id: string
           version: number
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
           design_id: string
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           prompt?: string
           user_id?: string
           version: number
@@ -58,7 +60,7 @@ export type Database = {
           created_at?: string
           design_id?: string
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           prompt?: string
           user_id?: string
           version?: number
@@ -91,6 +93,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           current_version?: number
@@ -151,9 +154,10 @@ export type Database = {
           output_types: string[]
           project_id: string
           role: string
-          settings: Json
+          settings: NonNullable<Json>
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           attachments?: string[]
           content?: string
@@ -162,7 +166,7 @@ export type Database = {
           output_types?: string[]
           project_id: string
           role?: string
-          settings?: Json
+          settings?: NonNullable<Json>
           user_id?: string
         }
         Update: {
@@ -173,7 +177,7 @@ export type Database = {
           output_types?: string[]
           project_id?: string
           role?: string
-          settings?: Json
+          settings?: NonNullable<Json>
           user_id?: string
         }
         Relationships: [
@@ -193,6 +197,7 @@ export type Database = {
           display_name: string | null
           id: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -215,6 +220,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -231,12 +237,47 @@ export type Database = {
         }
         Relationships: []
       }
+      support_requests: {
+        Row: {
+          created_at: string
+          id: string
+          message: string
+          page: string
+          reply: string
+          status: string
+          subject: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          message: string
+          page?: string
+          reply?: string
+          status?: string
+          subject: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          message?: string
+          page?: string
+          reply?: string
+          status?: string
+          subject?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
