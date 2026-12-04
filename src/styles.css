@@ -145,6 +145,25 @@
   --sidebar-ring: oklch(0.45 0.03 300);
 }
 
+/* The studio menu uses quiet surfaces, with colour reserved for destinations. */
+.studio-menu { letter-spacing: 0; }
+.menu-create { border-top: 2px solid var(--crimson); }
+.menu-destination { color: var(--muted-foreground); transition-duration: 150ms; }
+.menu-destination[data-active="true"] {
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: inset 0 0 0 1px var(--sidebar-border), var(--shadow-soft);
+}
+.menu-nav-arrow { opacity: 0; transition: opacity 150ms; }
+.menu-destination:hover .menu-nav-arrow,
+.menu-destination:focus-visible .menu-nav-arrow,
+.menu-destination[data-active="true"] .menu-nav-arrow { opacity: 1; }
+.menu-project { color: var(--muted-foreground); }
+.menu-project[data-active="true"] { background: var(--sidebar-accent); color: var(--foreground); }
+@media (prefers-reduced-motion: reduce) {
+  .studio-menu *, .studio-menu *::before, .studio-menu *::after { transition-duration: 0ms; }
+}
+
 @layer base {
   * {
     border-color: var(--color-border);

@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
-import { Link, useNavigate, useParams } from "@tanstack/react-router";
+import { Link, useLocation, useNavigate, useParams } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Search, Bookmark, Star, Settings, PanelLeft, Menu, MoreHorizontal, Pencil, Trash2, LogOut, Shield } from "lucide-react";
+import { Plus, Search, LayoutGrid, Star, Settings, PanelLeft, Menu, MoreHorizontal, Pencil, Trash2, LogOut, Shield, ArrowUpRight, ChevronDown, Layers, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { projectsQuery, type Project } from "@/lib/project-data";
@@ -20,16 +20,20 @@ function useProfile() {
     staleTime: 5 * 60_000,
     queryFn: async () => {
       const { data: s } = await supabase.auth.getSession();
-      const user = s.session!.user;
+      const user = s.session?.user;
+      if (!user) return null;
       const { data } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle();
       return { id: user.id, email: user.email ?? "", name: data?.display_name ?? user.email?.split("@")[0] ?? "You", avatar: data?.avatar_url ?? null };
     },
   });
 }
 
-function SidebarBody({ onNavigate, onCollapse }: { onNavigate?: () => void; onCollapse?: () => void }) {
+function SidebarBody({ onNavigate, onCollapse, mobile = false }: { onNavigate?: () => void; onCollapse?: () => void; mobile?: boolean }) {
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const location = useLocation();
+  const libraryActive = location.pathname === "/library";
+  const favoritesActive = libraryActive && location.searchStr.includes("favorites");
   const params = useParams({ strict: false }) as { projectId?: string };
   const { data: projects = [], isPending: loadingProjects } = useQuery(projectsQuery);
   const { data: profile } = useProfile();
@@ -69,10 +73,11 @@ function SidebarBody({ onNavigate, onCollapse }: { onNavigate?: () => void; onCo
     void qc.invalidateQueries({ queryKey: ["projects"] });
   }
   async function saveProfile() {
+    if (!profile) return;
     const prev = qc.getQueryData<NonNullable<typeof profile>>(["profile"]);
     if (prev) qc.setQueryData(["profile"], { ...prev, name: displayName || prev.name });
     setSettingsOpen(false);
-    const { error } = await supabase.from("profiles").update({ display_name: displayName }).eq("id", profile!.id);
+    const { error } = await supabase.from("profiles").update({ display_name: displayName }).eq("id", profile.id);
     if (error) { if (prev) qc.setQueryData(["profile"], prev); toast.error(error.message); return; }
     void qc.invalidateQueries({ queryKey: ["profile"] });
   }
@@ -83,33 +88,33 @@ function SidebarBody({ onNavigate, onCollapse }: { onNavigate?: () => void; onCo
     navigate({ to: "/auth", replace: true });
   }
 
-  const nav = "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-muted-foreground transition-colors duration-300 ease-fluid hover:bg-sidebar-accent hover:text-foreground";
+  const nav = "menu-destination h-12 w-full justify-start gap-3 rounded-lg px-3 text-sm";
   return (
-    <div className="flex h-full flex-col bg-sidebar">
-      <div className="flex items-center justify-between px-4 pb-3 pt-4">
-        <Link to="/studio" onClick={onNavigate}><AwancWordmark /></Link>
-        {onCollapse && <Button size="icon" variant="ghost" className="size-8" onClick={onCollapse} aria-label="Collapse sidebar"><PanelLeft className="size-4" /></Button>}
+    <div className="studio-menu flex h-full flex-col bg-sidebar text-sidebar-foreground">
+      <div className="flex items-center justify-between px-6 pb-6 pt-7">
+        <Link to="/studio" onClick={onNavigate} aria-label="Awanc Design studio"><AwancWordmark /></Link>
+        {onCollapse && <Button size="icon" variant="ghost" className="size-8 rounded-lg text-muted-foreground" onClick={onCollapse} aria-label={mobile ? "Close menu" : "Collapse sidebar"} title={mobile ? "Close menu" : "Collapse sidebar"}>{mobile ? <X className="size-4" /> : <PanelLeft className="size-4" />}</Button>}
       </div>
-      <div className="space-y-1 px-3">
-        <Button asChild variant="brand" className="w-full justify-start gap-2 rounded-lg"><Link to="/studio" onClick={onNavigate}><Plus className="size-4" />New Design</Link></Button>
-        <div className="relative pt-2">
-          <Search className="absolute left-2.5 top-1/2 mt-1 size-3.5 -translate-y-1/2 text-muted-foreground" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search projects" className="h-9 border-transparent bg-sidebar-accent/60 pl-8 text-sm shadow-none" />
+      <div className="px-4">
+        <Button asChild variant="brand" className="menu-create h-14 w-full justify-start gap-3 rounded-lg px-3"><Link to="/studio" onClick={onNavigate}><span className="grid size-8 place-items-center rounded-md border border-primary-foreground/20 bg-primary-foreground/10"><Plus className="size-4" /></span><span>New Design</span><ArrowUpRight className="ml-auto opacity-60" /></Link></Button>
+        <div className="relative mt-5">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input aria-label="Search projects" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search projects" className="h-10 rounded-lg border-sidebar-border bg-background/70 pl-10 text-sm shadow-none focus-visible:border-sidebar-ring" />
         </div>
-        <div className="pt-2">
-          <Link to="/library" search={{ tab: "saved" }} onClick={onNavigate} className={nav}><Bookmark className="size-4" />All designs</Link>
-          <Link to="/library" search={{ tab: "favorites" }} onClick={onNavigate} className={nav}><Star className="size-4" />Favorites</Link>
-        </div>
+        <nav aria-label="Design library" className="mt-5 space-y-1">
+          <Button asChild variant="ghost" className={nav} data-active={libraryActive && !favoritesActive}><Link to="/library" search={{ tab: "saved" }} onClick={onNavigate} aria-current={libraryActive && !favoritesActive ? "page" : undefined}><span className="grid size-8 place-items-center rounded-md bg-cobalt/10 text-cobalt"><LayoutGrid /></span>All designs<ArrowUpRight className="menu-nav-arrow ml-auto text-muted-foreground" /></Link></Button>
+          <Button asChild variant="ghost" className={nav} data-active={favoritesActive}><Link to="/library" search={{ tab: "favorites" }} onClick={onNavigate} aria-current={favoritesActive ? "page" : undefined}><span className="grid size-8 place-items-center rounded-md bg-gold/15 text-gold-deep"><Star /></span>Favorites<ArrowUpRight className="menu-nav-arrow ml-auto text-muted-foreground" /></Link></Button>
+        </nav>
       </div>
-      <p className="px-5 pb-1 pt-5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground/70">Recent</p>
-      <nav className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-3">
+      <div className="mx-6 mb-3 mt-6 flex items-center gap-3 border-t border-sidebar-border pt-5"><h2 className="text-xs font-medium text-muted-foreground">Recent projects</h2><span className="h-px flex-1 bg-sidebar-border" /><span className="text-xs tabular-nums text-muted-foreground">{loadingProjects ? "" : list.length}</span></div>
+      <nav aria-label="Recent projects" className="min-h-0 flex-1 space-y-1 overflow-y-auto px-4 pb-4">
         {loadingProjects && <SidebarListSkeleton />}
-        {!loadingProjects && list.length === 0 && <p className="px-2.5 py-2 text-xs text-muted-foreground">{q ? "No matches" : "No projects yet"}</p>}
+        {!loadingProjects && list.length === 0 && <div className="px-3 py-5"><Layers className="mb-3 size-5 text-muted-foreground/60" /><p className="text-sm text-muted-foreground">{q ? "No matching projects" : "No projects yet"}</p></div>}
         {list.map((p) => (
-          <div key={p.id} className={`group flex items-center rounded-lg transition-colors hover:bg-sidebar-accent ${params.projectId === p.id ? "bg-sidebar-accent text-foreground" : "text-muted-foreground"}`}>
-            <Link to="/p/$projectId" params={{ projectId: p.id }} onClick={onNavigate} className="min-w-0 flex-1 truncate px-2.5 py-2 text-sm">{p.title}</Link>
+          <div key={p.id} className="menu-project group flex items-center rounded-lg transition-colors hover:bg-sidebar-accent" data-active={params.projectId === p.id}>
+            <Link to="/p/$projectId" params={{ projectId: p.id }} onClick={onNavigate} aria-current={params.projectId === p.id ? "page" : undefined} className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-3 py-3 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"><Layers className={`size-4 shrink-0 ${params.projectId === p.id ? "text-crimson" : "text-muted-foreground/60"}`} /><span className="truncate">{p.title}</span></Link>
             <DropdownMenu>
-              <DropdownMenuTrigger asChild><button className="mr-1 rounded p-1 opacity-0 transition-opacity group-hover:opacity-100 data-[state=open]:opacity-100" aria-label="Project actions"><MoreHorizontal className="size-4" /></button></DropdownMenuTrigger>
+              <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="mr-1 size-8 shrink-0 rounded-md text-muted-foreground md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 data-[state=open]:opacity-100" aria-label={`Actions for ${p.title}`} title="Project actions"><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem onClick={() => { setRenaming(p); setName(p.title); }}><Pencil />Rename</DropdownMenuItem>
                 <DropdownMenuItem className="text-destructive" onClick={() => remove(p)}><Trash2 />Delete</DropdownMenuItem>
@@ -118,13 +123,14 @@ function SidebarBody({ onNavigate, onCollapse }: { onNavigate?: () => void; onCo
           </div>
         ))}
       </nav>
-      <div className="border-t p-3">
+      <div className="border-t border-sidebar-border p-4">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button className="flex w-full items-center gap-2.5 rounded-lg p-2 text-left hover:bg-sidebar-accent">
+            <Button variant="ghost" className="h-auto min-h-16 w-full justify-start gap-3 rounded-lg border border-sidebar-border bg-background/70 p-3 text-left" aria-label="Account menu">
               {!profile ? <Bone className="size-8 rounded-full" /> : profile.avatar ? <img src={profile.avatar} alt="" className="size-8 rounded-full" /> : <span className="grid size-8 place-items-center rounded-full bg-secondary text-xs font-medium uppercase">{profile.name?.[0] ?? "·"}</span>}
-              {!profile ? <span className="flex-1 space-y-1.5"><Bone className="h-2.5 w-1/2" /><Bone className="h-2 w-3/4" /></span> : <span className="min-w-0 flex-1"><span className="block truncate text-sm">{profile.name}</span><span className="block truncate text-xs text-muted-foreground">{profile.email}</span></span>}
-            </button>
+              {!profile ? <span className="flex-1 space-y-1.5"><Bone className="h-2.5 w-1/2" /><Bone className="h-2 w-3/4" /></span> : <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{profile.name}</span><span className="mt-0.5 block truncate text-xs font-normal text-muted-foreground">{profile.email}</span></span>}
+              <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
+            </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-56">
             <DropdownMenuItem onClick={() => { setDisplayName(profile?.name ?? ""); setSettingsOpen(true); }}><Settings />Settings</DropdownMenuItem>
@@ -159,11 +165,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [mobile, setMobile] = useState(false);
   return (
     <div className="flex h-dvh overflow-hidden bg-background">
-      <aside className={`hidden shrink-0 overflow-hidden border-r transition-[width] duration-300 ease-out md:block ${collapsed ? "w-0 border-r-0" : "w-[264px]"}`}>
-        <div className="h-full w-[264px]"><SidebarBody onCollapse={() => setCollapsed(true)} /></div>
+      <aside className={`hidden shrink-0 overflow-hidden border-r border-sidebar-border transition-[width] duration-200 ease-out motion-reduce:transition-none md:block ${collapsed ? "w-0 border-r-0" : "w-72"}`}>
+        <div className="h-full w-72"><SidebarBody onCollapse={() => setCollapsed(true)} /></div>
       </aside>
       <Sheet open={mobile} onOpenChange={setMobile}>
-        <SheetContent side="left" className="w-[280px] p-0"><SheetTitle className="sr-only">Menu</SheetTitle><SidebarBody onNavigate={() => setMobile(false)} /></SheetContent>
+        <SheetContent side="left" className="w-[304px] max-w-[calc(100vw-24px)] p-0 [&>button]:hidden data-[state=open]:duration-200 data-[state=closed]:duration-200"><SheetTitle className="sr-only">Menu</SheetTitle><SidebarBody mobile onCollapse={() => setMobile(false)} onNavigate={() => setMobile(false)} /></SheetContent>
       </Sheet>
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex items-center gap-2 px-3 py-2">
