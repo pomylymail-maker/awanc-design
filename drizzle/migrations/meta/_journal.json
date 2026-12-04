@@ -36,6 +36,20 @@
       "when": 1796181442959,
       "tag": "0004_in_app_support_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796356265775,
+      "tag": "0005_restrict_role_and_signup_function_execution",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796356284998,
+      "tag": "0006_index_design_and_message_relationships",
+      "breakpoints": true
     }
   ]
 }

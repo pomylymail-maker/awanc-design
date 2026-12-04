@@ -1,3 +1,8 @@
+# Reported security and performance fixes
+- [x] Restrict role checks and signup function permissions; verify admin access remains available.
+- [x] Add missing project/message relationship indexes and confirm they exist.
+- [x] Update vulnerable dependencies and run regression checks and a fresh dependency scan.
+
 # In-app support
 - [x] Replace help icon and email dialog with a dedicated FAQ page.
 - [x] Save private in-app requests and let admins reply.

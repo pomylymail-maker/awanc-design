@@ -6,7 +6,7 @@ export const generationSchema = z.object({
   mode: z.enum(["new", "refine", "variation"]),
   baseVersion: z.number().int().nullable(),
   sourceDesignId: z.string().uuid().optional(),
-  settings: z.record(z.string()),
+  settings: z.record(z.string(), z.string()),
   references: z.array(z.string().max(3_000_000)).max(4),
   history: z.array(z.string().max(2000)).max(10),
 });
