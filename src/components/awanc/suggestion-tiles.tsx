@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { trackPointer } from "./fluid-field";
 import fashion from "@/assets/tile_fashion.webp.asset.json";
@@ -7,17 +8,51 @@ import arch from "@/assets/tile_arch.webp.asset.json";
 
 type Tile = { prompt: string; label: string; tag: string; img: string; alt: string };
 
-const TILES: Tile[] = [
-  { prompt: "Design a premium fashion storefront.", label: "Fashion storefront", tag: "Luxury · Website", img: fashion.url, alt: "Luxury fashion storefront design" },
-  { prompt: "Create a beautiful personal finance app.", label: "Personal finance app", tag: "Fintech · Mobile", img: finance.url, alt: "Personal finance mobile app design" },
-  { prompt: "Build a modern SaaS dashboard.", label: "SaaS dashboard", tag: "B2B · Dashboard", img: saas.url, alt: "SaaS analytics dashboard design" },
-  { prompt: "Design a minimalist architecture portfolio.", label: "Architecture portfolio", tag: "Studio · Portfolio", img: arch.url, alt: "Architecture portfolio website design" },
+// 20 ideas, grouped by artwork. Each visit shows one random idea from each group,
+// so the four tiles always look different from each other.
+const GROUPS: { img: string; items: Omit<Tile, "img">[] }[] = [
+  { img: fashion.url, items: [
+    { prompt: "Design a premium fashion storefront.", label: "Fashion storefront", tag: "Luxury · Website", alt: "Luxury fashion storefront design" },
+    { prompt: "Design a luxury jewelry e-commerce site.", label: "Jewelry boutique", tag: "Luxury · E-commerce", alt: "Jewelry store design" },
+    { prompt: "Create a skincare brand landing page.", label: "Skincare brand", tag: "Beauty · Landing", alt: "Skincare landing page design" },
+    { prompt: "Design a sneaker drop product page.", label: "Sneaker drop", tag: "Streetwear · Product", alt: "Sneaker product page design" },
+    { prompt: "Build a boutique hotel booking website.", label: "Boutique hotel", tag: "Hospitality · Website", alt: "Hotel website design" },
+  ] },
+  { img: finance.url, items: [
+    { prompt: "Create a beautiful personal finance app.", label: "Personal finance app", tag: "Fintech · Mobile", alt: "Personal finance mobile app design" },
+    { prompt: "Design a fitness tracking mobile app.", label: "Fitness tracker", tag: "Health · Mobile", alt: "Fitness app design" },
+    { prompt: "Create a meditation and sleep app.", label: "Meditation app", tag: "Wellness · Mobile", alt: "Meditation app design" },
+    { prompt: "Design a food delivery mobile app.", label: "Food delivery", tag: "Consumer · Mobile", alt: "Food delivery app design" },
+    { prompt: "Build a crypto wallet mobile app.", label: "Crypto wallet", tag: "Web3 · Mobile", alt: "Crypto wallet app design" },
+  ] },
+  { img: saas.url, items: [
+    { prompt: "Build a modern SaaS dashboard.", label: "SaaS dashboard", tag: "B2B · Dashboard", alt: "SaaS analytics dashboard design" },
+    { prompt: "Design a developer API analytics console.", label: "API console", tag: "DevTools · Dashboard", alt: "API console design" },
+    { prompt: "Create a CRM admin panel for sales teams.", label: "Sales CRM", tag: "B2B · Admin panel", alt: "CRM admin panel design" },
+    { prompt: "Design an AI writing assistant web app.", label: "AI writing tool", tag: "AI · Web app", alt: "AI writing app design" },
+    { prompt: "Build a project management board like Linear.", label: "Project tracker", tag: "Productivity · Web app", alt: "Project management app design" },
+  ] },
+  { img: arch.url, items: [
+    { prompt: "Design a minimalist architecture portfolio.", label: "Architecture portfolio", tag: "Studio · Portfolio", alt: "Architecture portfolio website design" },
+    { prompt: "Create a photographer portfolio website.", label: "Photography portfolio", tag: "Creative · Portfolio", alt: "Photography portfolio design" },
+    { prompt: "Design an interior design studio website.", label: "Interior studio", tag: "Studio · Website", alt: "Interior design website" },
+    { prompt: "Build a modern art gallery website.", label: "Art gallery", tag: "Culture · Website", alt: "Art gallery website design" },
+    { prompt: "Design a real estate listings landing page.", label: "Luxury real estate", tag: "Property · Landing", alt: "Real estate landing design" },
+  ] },
 ];
 
+function pickTiles(): Tile[] {
+  return GROUPS.map((g): Tile => ({ ...g.items[Math.floor(Math.random() * g.items.length)]!, img: g.img }))
+    .sort(() => Math.random() - 0.5);
+}
+
 export function SuggestionTiles({ onPick }: { onPick: (prompt: string) => void }) {
+  const [tiles, setTiles] = useState<Tile[] | null>(null);
+  useEffect(() => setTiles(pickTiles()), []);
+  if (!tiles) return <div className="mt-12 h-px" />;
   return (
     <div className="relative mt-12 grid w-full grid-cols-2 gap-3 lg:grid-cols-4">
-      {TILES.map((t, i) => (
+      {tiles.map((t, i) => (
         <button
           key={t.prompt}
           onPointerMove={trackPointer}
