@@ -64,8 +64,8 @@ export function Composer({ onSubmit, busy, seed, hasDesigns, settings, setSettin
   }
 
   return (
-    <div className="group/composer relative rounded-[24px] bg-gradient-to-br from-cobalt/25 via-border to-ember/25 p-px shadow-lift transition-[background,box-shadow] duration-300 ease-fluid focus-within:from-cobalt/50 focus-within:to-ember/50">
-    <div className="rounded-[23px] bg-card">
+    <div className="group/composer relative rounded-2xl border border-border bg-card shadow-lift transition-[border-color,box-shadow] duration-200 ease-fluid focus-within:border-foreground/25">
+    <div className="overflow-hidden rounded-2xl">
       {refs.length > 0 && (
         <div className="flex gap-2 px-4 pt-3">
           {refs.map((r, i) => (
@@ -84,13 +84,13 @@ export function Composer({ onSubmit, busy, seed, hasDesigns, settings, setSettin
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }}
         placeholder={hasDesigns ? "Refine a design, or describe something new…" : "Describe the interface you imagine..."}
-        className="min-h-[56px] resize-none border-0 bg-transparent px-5 pt-4 text-[15px] shadow-none focus-visible:ring-0"
+        className="min-h-[64px] resize-none border-0 bg-transparent px-5 pt-5 text-base shadow-none focus-visible:ring-0"
       />
-      <div className="flex items-center gap-1.5 px-3 pb-3 pt-1">
+      <div className="flex items-center gap-1.5 border-t border-border/70 bg-canvas/60 px-3 py-2.5">
         <input ref={file} type="file" accept="image/*" multiple hidden onChange={(e) => { void addFiles(e.target.files); e.target.value = ""; }} />
-        <Button size="icon" variant="ghost" className="size-9 shrink-0 rounded-full" onClick={() => file.current?.click()} aria-label="Attach reference images"><Paperclip className="size-4" /></Button>
+        <Button size="icon" variant="ghost" className="size-9 shrink-0 rounded-lg" onClick={() => file.current?.click()} aria-label="Attach reference images"><Paperclip className="size-4" /></Button>
         <Popover>
-          <PopoverTrigger asChild><Button size="icon" variant="ghost" className="size-9 shrink-0 rounded-full" aria-label="Design preferences"><SlidersHorizontal className="size-4" /></Button></PopoverTrigger>
+          <PopoverTrigger asChild><Button size="icon" variant="ghost" className="size-9 shrink-0 rounded-lg" aria-label="Design preferences"><SlidersHorizontal className="size-4" /></Button></PopoverTrigger>
           <PopoverContent align="start" className="w-80 space-y-4">
             <div><p className="mb-2 text-xs font-medium">Theme</p><Seg value={settings.theme} options={["auto", "light", "dark"]} onChange={(theme) => setSettings({ ...settings, theme })} /></div>
             <div><p className="mb-2 text-xs font-medium">Personality</p><Seg value={settings.personality} options={["auto", "minimal", "editorial", "luxury", "playful", "corporate", "experimental"]} onChange={(personality) => setSettings({ ...settings, personality })} /></div>
@@ -104,7 +104,7 @@ export function Composer({ onSubmit, busy, seed, hasDesigns, settings, setSettin
           {QUICK.map((id) => {
             const on = types.includes(id);
             return (
-              <Button key={id} size="sm" variant={on ? "default" : "ghost"} aria-pressed={on} onClick={() => toggle(id)} className={`h-8 shrink-0 gap-1.5 rounded-full border px-3 text-xs transition-[background-color,color,border-color,transform] duration-200 ease-fluid active:scale-95 ${on ? "border-transparent" : "bg-background/60 text-muted-foreground hover:border-foreground/20 hover:text-foreground"}`}>
+              <Button key={id} size="sm" variant={on ? "default" : "ghost"} aria-pressed={on} onClick={() => toggle(id)} className={`h-8 shrink-0 gap-1.5 rounded-lg border px-3 text-xs transition-[background-color,color,border-color,transform] duration-200 ease-fluid active:scale-95 ${on ? "border-transparent" : "bg-card text-muted-foreground hover:border-foreground/20 hover:text-foreground"}`}>
                 {(() => { const I = ICONS[id]; return I ? <I className="size-3.5" /> : null; })()}{outputType(id).label}
               </Button>
             );
@@ -112,7 +112,7 @@ export function Composer({ onSubmit, busy, seed, hasDesigns, settings, setSettin
         </div>
           <Popover>
             <PopoverTrigger asChild>
-              <Button size="sm" variant="ghost" aria-label="All design types" className={`h-8 shrink-0 gap-1 rounded-full border px-3 text-xs ${extra.length ? "border-primary text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
+              <Button size="sm" variant="ghost" aria-label="All design types" className={`h-8 shrink-0 gap-1 rounded-lg border bg-card px-3 text-xs ${extra.length ? "border-primary text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
                 {extra.length ? `+${extra.length} more` : "More"}<ChevronDown className="size-3" />
               </Button>
             </PopoverTrigger>
@@ -126,7 +126,7 @@ export function Composer({ onSubmit, busy, seed, hasDesigns, settings, setSettin
               ))}
             </PopoverContent>
           </Popover>
-        <Button size="icon" variant="brand" className="size-10 shrink-0 rounded-full transition-transform duration-200 ease-fluid enabled:hover:-translate-y-0.5 enabled:hover:shadow-brand" disabled={!text.trim() || busy} onClick={send} aria-label="Generate"><ArrowUp className="size-4" /></Button>
+        <Button variant="brand" className="h-10 shrink-0 gap-2 rounded-xl px-3 sm:px-4" disabled={!text.trim() || busy} onClick={send} aria-label="Generate"><span className="hidden sm:inline">Generate</span><ArrowUp className="size-4" /></Button>
       </div>
     </div>
     </div>
